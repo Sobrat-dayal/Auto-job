@@ -300,6 +300,18 @@ import type {
   MergePreviewResponse,
   SplitExecuteResponse,
   SplitPreviewResponse,
+  IntentResponse,
+  IntentCreateRequest,
+  ApplicationPreflightReport,
+  DossierResponse,
+  ReadinessEvaluationResponse,
+  WorkflowPlanResponse,
+  ApprovalRequirementResponse,
+  ApprovalDecisionRequest,
+  PreparationTaskResponse,
+  PreparationCheckpointResponse,
+  PreparationOverviewStats,
+  PreparationSettingsConfig,
 } from '@autonom/shared-types';
 import type {
   DashboardActivityEvent,
@@ -3537,6 +3549,149 @@ export class ApiClient {
 
   async updateAggregationSettings(settings: AggregationSettingsConfig): Promise<AggregationSettingsConfig> {
     return this.request<AggregationSettingsConfig>('/api/v1/job-aggregation/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  // =========================================================================
+  // Stage 31: Application Preparation & Workflow API Methods
+  // =========================================================================
+
+  async getPreparationOverview(): Promise<PreparationOverviewStats> {
+    return this.request<PreparationOverviewStats>('/api/v1/application-preparation/status');
+  }
+
+  async listIntents(params: {
+    applicant_profile_id?: string;
+    status?: string;
+    limit?: number;
+    offset?: number;
+  } = {}): Promise<{ items: IntentResponse[]; total: number; limit: number; offset: number }> {
+    const q = new URLSearchParams();
+    if (params.applicant_profile_id) q.append('applicant_profile_id', params.applicant_profile_id);
+    if (params.status) q.append('status', params.status);
+    if (params.limit) q.append('limit', params.limit.toString());
+    if (params.offset) q.append('offset', params.offset.toString());
+    return this.request<{ items: IntentResponse[]; total: number; limit: number; offset: number }>(
+      `/api/v1/application-preparation/intents?${q.toString()}`
+    );
+  }
+
+  async createIntent(req: IntentCreateRequest): Promise<IntentResponse & { is_new?: boolean }> {
+    return this.request<IntentResponse & { is_new?: boolean }>('/api/v1/application-preparation/intents', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    });
+  }
+
+  async getIntent(id: string): Promise<IntentResponse> {
+    return this.request<IntentResponse>(`/api/v1/application-preparation/intents/${encodeURIComponent(id)}`);
+  }
+
+  async cancelIntent(id: string, reason: string = 'Cancelled in desktop UI'): Promise<IntentResponse> {
+    return this.request<IntentResponse>(
+      `/api/v1/application-preparation/intents/${encodeURIComponent(id)}/cancel?reason=${encodeURIComponent(reason)}`,
+      { method: 'POST' }
+    );
+  }
+
+  async prepareDossierForIntent(intentId: string): Promise<DossierResponse> {
+    return this.request<DossierResponse>(
+      `/api/v1/application-preparation/intents/${encodeURIComponent(intentId)}/prepare`,
+      { method: 'POST' }
+    );
+  }
+
+  async runApplicationPreflight(intentId: string): Promise<ApplicationPreflightReport> {
+    return this.request<ApplicationPreflightReport>(
+      `/api/v1/application-preparation/preflight?intent_id=${encodeURIComponent(intentId)}`,
+      { method: 'POST' }
+    );
+  }
+
+  async listDossiers(intentId?: string): Promise<DossierResponse[]> {
+    const q = intentId ? `?intent_id=${encodeURIComponent(intentId)}` : '';
+    return this.request<DossierResponse[]>(`/api/v1/application-preparation/dossiers${q}`);
+  }
+
+  async getDossier(id: string): Promise<DossierResponse> {
+    return this.request<DossierResponse>(`/api/v1/application-preparation/dossiers/${encodeURIComponent(id)}`);
+  }
+
+  async exportDossier(id: string): Promise<{ status: string; dossier_id: string; export_path: string }> {
+    return this.request<{ status: string; dossier_id: string; export_path: string }>(
+      `/api/v1/application-preparation/dossiers/${encodeURIComponent(id)}/export`,
+      { method: 'POST' }
+    );
+  }
+
+  async evaluateReadiness(intentId: string): Promise<ReadinessEvaluationResponse> {
+    return this.request<ReadinessEvaluationResponse>(
+      `/api/v1/application-preparation/readiness/${encodeURIComponent(intentId)}/evaluate`,
+      { method: 'POST' }
+    );
+  }
+
+  async createWorkflowPlan(intentId: string, dossierId: string): Promise<WorkflowPlanResponse> {
+    return this.request<WorkflowPlanResponse>(
+      `/api/v1/application-preparation/plans?intent_id=${encodeURIComponent(intentId)}&dossier_id=${encodeURIComponent(dossierId)}`,
+      { method: 'POST' }
+    );
+  }
+
+  async getWorkflowPlan(planId: string): Promise<WorkflowPlanResponse> {
+    return this.request<WorkflowPlanResponse>(`/api/v1/application-preparation/plans/${encodeURIComponent(planId)}`);
+  }
+
+  async executeLocalPlan(planId: string): Promise<WorkflowPlanResponse> {
+    return this.request<WorkflowPlanResponse>(
+      `/api/v1/application-preparation/plans/${encodeURIComponent(planId)}/execute-local`,
+      { method: 'POST' }
+    );
+  }
+
+  async listPreparationApprovals(params: { intent_id?: string; status?: string } = {}): Promise<ApprovalRequirementResponse[]> {
+    const q = new URLSearchParams();
+    if (params.intent_id) q.append('intent_id', params.intent_id);
+    if (params.status) q.append('status', params.status);
+    return this.request<ApprovalRequirementResponse[]>(`/api/v1/application-preparation/approvals?${q.toString()}`);
+  }
+
+  async recordPreparationApprovalDecision(approvalId: string, req: ApprovalDecisionRequest): Promise<ApprovalRequirementResponse> {
+    return this.request<ApprovalRequirementResponse>(
+      `/api/v1/application-preparation/approvals/${encodeURIComponent(approvalId)}/decision`,
+      {
+        method: 'POST',
+        body: JSON.stringify(req),
+      }
+    );
+  }
+
+  async revokeAuthorization(intentId: string, reason: string): Promise<{ status: string; intent_id: string; revoked_count: number }> {
+    return this.request<{ status: string; intent_id: string; revoked_count: number }>(
+      `/api/v1/application-preparation/approvals/${encodeURIComponent(intentId)}/revoke?reason=${encodeURIComponent(reason)}`,
+      { method: 'POST' }
+    );
+  }
+
+  async listPreparationTasks(intentId?: string): Promise<PreparationTaskResponse[]> {
+    const q = intentId ? `?intent_id=${encodeURIComponent(intentId)}` : '';
+    return this.request<PreparationTaskResponse[]>(`/api/v1/application-preparation/tasks${q}`);
+  }
+
+  async getTaskCheckpoints(taskId: string): Promise<PreparationCheckpointResponse[]> {
+    return this.request<PreparationCheckpointResponse[]>(
+      `/api/v1/application-preparation/tasks/${encodeURIComponent(taskId)}/checkpoints`
+    );
+  }
+
+  async getPreparationSettings(): Promise<PreparationSettingsConfig> {
+    return this.request<PreparationSettingsConfig>('/api/v1/application-preparation/settings');
+  }
+
+  async updatePreparationSettings(settings: PreparationSettingsConfig): Promise<PreparationSettingsConfig> {
+    return this.request<PreparationSettingsConfig>('/api/v1/application-preparation/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
     });

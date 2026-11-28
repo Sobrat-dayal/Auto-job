@@ -49,6 +49,9 @@ const JobMatchingWorkspace = React.lazy(
 const JobMonitoringWorkspace = React.lazy(
   () => import('@/features/recruitment/monitoring/JobMonitoringWorkspace').then((m) => ({ default: m.JobMonitoringWorkspace }))
 );
+const ApplicationPreparationWorkspace = React.lazy(
+  () => import('@/features/recruitment/application-preparation/ApplicationPreparationWorkspace').then((m) => ({ default: m.ApplicationPreparationWorkspace }))
+);
 const ComputerWorkspace = React.lazy(() => import('@/features/computer/ComputerWorkspace'));
 const CommunicationsWorkspace = React.lazy(
   () => import('@/features/communications/CommunicationsWorkspace')
@@ -132,6 +135,9 @@ export const AppContent: React.FC = () => {
 
               <Route path="/recruitment/monitoring" element={<JobMonitoringWorkspace />} />
               <Route path="/recruitment/monitoring/*" element={<JobMonitoringWorkspace />} />
+
+              <Route path="/recruitment/application-preparation" element={<ApplicationPreparationWorkspace />} />
+              <Route path="/recruitment/application-preparation/*" element={<ApplicationPreparationWorkspace />} />
 
               <Route path="/recruitment" element={<RecruitmentWorkspace />} />
               <Route path="/recruitment/*" element={<RecruitmentWorkspace />} />

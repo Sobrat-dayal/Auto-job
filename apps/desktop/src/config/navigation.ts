@@ -299,6 +299,16 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
             badge: 'v1',
           },
           {
+            id: 'jobs-application-preparation',
+            title: 'Application Preparation & Workflow',
+            path: '/recruitment/application-preparation',
+            availability: 'implemented',
+            roadmapStage: 'Stage 31',
+            description:
+              'Autonomous application packages, dossiers, DAG workflow planning, readiness evaluation, and approval gates.',
+            badge: 'v1',
+          },
+          {
             id: 'jobs-recommended',
             title: 'Recommended Jobs',
             path: '/recruitment/recommended',

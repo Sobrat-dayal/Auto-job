@@ -2373,5 +2373,88 @@ Stage 25 establishes AUTONOM's authoritative **Career Preferences, Job Eligibili
 - **Stage 30 is 100% complete, fully tested, and verified.**
 - **Phase 6 (Autonomous Job Discovery and Matching) is officially COMPLETE.**
 - **Scope boundary enforced: Zero job applications submitted, zero recruiter messages.**
-- **Stage 31 (Phase 7: Autonomous Application Preparation & Execution) is NOT started.**
-- **HALT. Do NOT start Stage 31 until explicitly instructed by the user.**
+
+---
+
+## Stage 31: Autonomous Job Application Preparation, Application Dossier Generation, Workflow Planning, Approval Gates, Execution Coordination, Multi-Agent Task Distribution, Persistent Checkpoints, Authorization Enforcement, and Application Readiness Verification
+
+- **Status**: Completed & Verified
+- **Scope & Implementation**:
+  1. **Phase 7 Initiated**: First stage of Phase 7 (Autonomous Job Application Execution).
+  2. **Application Intent Registry**:
+     - Durable intent records (`ApplicationIntentModel`, `ApplicationIntentVersionModel`, `ApplicationIntentJobLinkModel`, `ApplicationIntentStrategyLinkModel`).
+     - Intent lifecycle state machine (`ApplicationIntentStatus`: `draft`, `evaluating_preflight`, `preflight_failed`, `ready_for_planning`, `planning_workflow`, `workflow_planned`, `awaiting_approval`, `approved`, `preparing_locally`, `locally_prepared`, `stale`, `abandoned`, `rejected`).
+     - Strict transition invariant: rejection of any transition into submission states.
+  3. **Intake & Snapshot Binding**:
+     - Stage 30 opportunity intake resolver (`opportunity_resolver`) binding prioritized queue candidates.
+     - Stage 21 applicant profile snapshot resolver (`applicant_snapshot_resolver`) enforcing data minimization.
+     - Stage 27 canonical job, Stage 28 requirements, and Stage 29 match binding (`canonical_job_resolver`).
+     - Stage 25 employer blocklist and hard recruitment policy checks (`policy_resolver`).
+     - Stage 27 duplicate candidate detection and duplicate application risk evaluation (`duplicate_risk_checker`).
+  4. **Preflight Engine (14 Deterministic Checks)**:
+     - 14 rule checks evaluating destination viability, employer identity, posting freshness, queue status, profile completeness, work authorization, clearance eligibility, policy compliance, duplicate risk, compensation viability, document availability, credential requirements, submission method viability, and safety reservations (`preflight_engine`).
+     - Destination validator strictly blocking loopback addresses, RFC1918 private subnets, localhosts, and non-HTTP/HTTPS schemes (`destination_validator`).
+  5. **Document Selection & Integrity Engine**:
+     - Stage 23 resume selection matching canonical job requirements (`document_selection_engine`).
+     - Stage 24 cover letter selection with claim verification.
+     - Stage 22 GitHub and technical portfolio link selection.
+     - SHA-256 artifact hashing and MIME type/size validation (`document_integrity_validator`).
+     - Strict upload isolation: `future_upload_authorized` explicitly set to `False`.
+  6. **Answer Resolver & Sensitive Question Guard**:
+     - Factual answer resolution against verified applicant claims (`answer_resolver_engine`).
+     - Strict classification of sensitive categories: EEO race/ethnicity, EEO gender, EEO veteran, disability, salary history, criminal history, SSN/national ID, banking/financial.
+     - Redaction / consent enforcement (`DECLINE_TO_STATE` / `REQUIRES_USER_INPUT`).
+  7. **Application Dossier Builder & Exporter**:
+     - Dossier assembly (`ApplicationDossierModel`, `ApplicationDossierVersionModel`, `ApplicationDossierRequirementModel`).
+     - Document manifest (`ApplicationDocumentManifestModel`, `ApplicationDocumentManifestItemModel`).
+     - Answer manifest (`ApplicationAnswerManifestModel`, `ApplicationAnswerManifestItemModel`).
+     - Immutable JSON and ZIP dossier package export (`dossier_exporter`).
+     - Stale dossier invalidation on applicant profile or canonical job modification.
+  8. **Application Readiness Engine**:
+     - 10 distinct readiness categories: preflight, applicant snapshot, job snapshot, resume, cover letter, portfolio, answers, approvals, workflow plan, system health.
+     - Independent boolean flags (`preflight_passed`, `applicant_snapshot_bound`, `job_snapshot_bound`, `resume_ready`, `cover_letter_ready`, `portfolio_ready`, `answers_ready`, `approval_granted`, `workflow_planned`, `system_healthy`).
+     - Explicit invariant: `submission_confirmed` is ALWAYS `False`. Readiness does not equal submission authorization.
+  9. **Workflow DAG Planner & Capabilities Registry**:
+     - 10-step execution graph compiled with DFS topological sort and cycle detection (`workflow_plan_compiler`, `plan_validator`).
+     - 7 local steps: `bind_snapshots`, `run_preflight`, `select_documents`, `resolve_answers`, `build_dossier`, `evaluate_readiness`, `request_approvals`.
+     - 3 future stage placeholder steps: `form_analysis`, `form_completion`, `submission_gate` marked `BLOCKED_ON_FUTURE_STAGE` with capability availability `future_stage`.
+     - Future stage capabilities (`stage32_form_understanding`, `stage33_form_completion`, `stage34_application_submission`, `stage35_application_tracking`) hardcoded as unavailable in `preparation_capabilities_registry`.
+  10. **Approval Gates & Stage 14 Standing Grants**:
+     - Gate evaluation (`ApprovalGateType`: `submission_gate`, `high_risk_policy_gate`, `sensitive_answer_gate`, `salary_discrepancy_gate`).
+     - Audit logging and standing grant checking (`approval_gate_registry`).
+  11. **Durable Checkpoints & Execution Coordinator**:
+     - Step-level durable checkpoints (`ApplicationStepCheckpointModel`, `checkpoint_manager`).
+     - Local execution coordinator (`local_execution_coordinator`) with step retry logic and Emergency Stop fail-closed enforcement.
+  12. **Concurrency & Reservation Manager**:
+     - Active preparation reservations (`ApplicationPreparationReservationModel`, `preparation_reservation_manager`).
+     - Concurrency limits (max active preparations, deduplication per job/candidate).
+  13. **Multi-Agent Capabilities**:
+     - 18 registered agent capabilities under `application.*`.
+  14. **FastAPI Endpoints**:
+     - 25 authenticated REST endpoints under `/api/v1/application-preparation/*`.
+  15. **Desktop React Workspace**:
+     - 7 operational tabs (`Intents`, `Preflight`, `Dossiers`, `Readiness`, `Workflow Planner`, `Approval Gates`, `Checkpoints & Logs`) built with `@autonom/shared-types`, `ModulePage`, `ModuleHeader`, `ModuleTabs`.
+
+### 2. Verification & Test Evidence
+- **Backend Pytest Suite (`services/api/tests/`)**:
+  - 8 test files:
+    - `test_api_application_preparation.py` (4 tests)
+    - `test_application_preparation_intents.py` (5 tests)
+    - `test_application_preflight_and_safety.py` (6 tests)
+    - `test_application_dossier_and_documents.py` (5 tests)
+    - `test_application_answers_and_sensitivity.py` (2 tests)
+    - `test_application_workflow_planning.py` (4 tests)
+    - `test_application_execution_and_checkpoints.py` (2 tests)
+    - `test_application_safety_invariants.py` (4 tests)
+  - Result: **32 passed in 8.55s (100% pass rate)**.
+- **Frontend Vitest Suite (`apps/desktop/src/test/ApplicationPreparationWorkspace.test.tsx`)**:
+  - Result: **4 passed (100% pass rate)**.
+- **Monorepo Typecheck (`pnpm --filter @autonom/desktop typecheck`)**:
+  - Result: **0 errors**.
+
+### 3. Stage 31 Sign-off & Scope Boundary
+- **Stage 31 is 100% complete, fully tested, and verified.**
+- **Scope boundary strictly enforced: Zero external application submissions, zero form filling on employer portals, zero recruiter messaging.**
+- **Stage 32 is NOT started.**
+- **HALT. Do NOT start Stage 32 until explicitly instructed by the user.**
+

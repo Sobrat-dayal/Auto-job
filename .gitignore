@@ -41,3 +41,8 @@ Thumbs.db
 
 # CI Workflows (untracked to allow push without workflow OAuth scope)
 .github/
+
+# Runtime Storage
+services/api/storage/
+storage/
+

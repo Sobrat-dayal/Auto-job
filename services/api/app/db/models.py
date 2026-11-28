@@ -2440,6 +2440,599 @@ class AggregationSettingsModel(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
+# =============================================================================
+# Stage 31: Autonomous Job Application Preparation & Workflow Models
+# =============================================================================
+
+class ApplicationIntentModel(Base):
+    __tablename__ = "application_intents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    owner_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    applicant_snapshot_version: Mapped[str] = mapped_column(String(64), default="v1", nullable=False)
+    canonical_job_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("canonical_jobs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    canonical_job_version: Mapped[str] = mapped_column(String(64), default="v1", nullable=False)
+    career_strategy_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    policy_version: Mapped[str] = mapped_column(String(64), default="v1", nullable=False)
+    opportunity_queue_ref: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    job_intelligence_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    match_evaluation_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    recruitment_cycle_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    preparation_mode: Mapped[str] = mapped_column(String(32), default="autonomous", nullable=False)
+    status: Mapped[str] = mapped_column(String(48), default="created", nullable=False, index=True)
+    active_dossier_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    active_plan_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    idempotency_key: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
+    cancellation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    failure_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+    versions: Mapped[list["ApplicationIntentVersionModel"]] = relationship(
+        "ApplicationIntentVersionModel", back_populates="intent", cascade="all, delete-orphan"
+    )
+    strategy_links: Mapped[list["ApplicationIntentStrategyLinkModel"]] = relationship(
+        "ApplicationIntentStrategyLinkModel", back_populates="intent", cascade="all, delete-orphan"
+    )
+    tasks: Mapped[list["ApplicationPreparationTaskModel"]] = relationship(
+        "ApplicationPreparationTaskModel", back_populates="intent", cascade="all, delete-orphan"
+    )
+    dossiers: Mapped[list["ApplicationDossierModel"]] = relationship(
+        "ApplicationDossierModel", back_populates="intent", cascade="all, delete-orphan"
+    )
+    plans: Mapped[list["ApplicationWorkflowPlanModel"]] = relationship(
+        "ApplicationWorkflowPlanModel", back_populates="intent", cascade="all, delete-orphan"
+    )
+    approvals: Mapped[list["ApplicationApprovalRequirementModel"]] = relationship(
+        "ApplicationApprovalRequirementModel", back_populates="intent", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationIntentVersionModel(Base):
+    __tablename__ = "application_intent_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(48), nullable=False)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    change_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    intent: Mapped["ApplicationIntentModel"] = relationship("ApplicationIntentModel", back_populates="versions")
+
+
+class ApplicationIntentJobLinkModel(Base):
+    __tablename__ = "application_intent_job_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    canonical_job_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("canonical_jobs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    relationship_type: Mapped[str] = mapped_column(String(32), default="primary", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationIntentStrategyLinkModel(Base):
+    __tablename__ = "application_intent_strategy_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    career_strategy_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    priority_score: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    intent: Mapped["ApplicationIntentModel"] = relationship("ApplicationIntentModel", back_populates="strategy_links")
+
+
+class ApplicationPreparationTaskModel(Base):
+    __tablename__ = "application_preparation_tasks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    plan_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    task_type: Mapped[str] = mapped_column(String(48), default="dossier_assembly", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    current_step_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    worker_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    attempt_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    progress_percent: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_checkpoint_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    intent: Mapped["ApplicationIntentModel"] = relationship("ApplicationIntentModel", back_populates="tasks")
+    checkpoints: Mapped[list["ApplicationPreparationCheckpointModel"]] = relationship(
+        "ApplicationPreparationCheckpointModel", back_populates="task", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationPreparationCheckpointModel(Base):
+    __tablename__ = "application_preparation_checkpoints"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    task_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_preparation_tasks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    step_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    state_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    task: Mapped["ApplicationPreparationTaskModel"] = relationship(
+        "ApplicationPreparationTaskModel", back_populates="checkpoints"
+    )
+
+
+class ApplicationDossierModel(Base):
+    __tablename__ = "application_dossiers"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="draft", nullable=False, index=True)
+    applicant_snapshot_ref: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    canonical_job_ref: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    destination_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    is_destination_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    selected_resume_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    selected_resume_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    selected_resume_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    selected_cover_letter_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    selected_cover_letter_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    portfolio_links_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    export_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    is_stale: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    stale_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    intent: Mapped["ApplicationIntentModel"] = relationship("ApplicationIntentModel", back_populates="dossiers")
+    versions: Mapped[list["ApplicationDossierVersionModel"]] = relationship(
+        "ApplicationDossierVersionModel", back_populates="dossier", cascade="all, delete-orphan"
+    )
+    requirements: Mapped[list["ApplicationDossierRequirementModel"]] = relationship(
+        "ApplicationDossierRequirementModel", back_populates="dossier", cascade="all, delete-orphan"
+    )
+    document_manifest: Mapped["ApplicationDocumentManifestModel | None"] = relationship(
+        "ApplicationDocumentManifestModel", back_populates="dossier", uselist=False, cascade="all, delete-orphan"
+    )
+    answer_manifest: Mapped["ApplicationAnswerManifestModel | None"] = relationship(
+        "ApplicationAnswerManifestModel", back_populates="dossier", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class ApplicationDossierVersionModel(Base):
+    __tablename__ = "application_dossier_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    dossier_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_dossiers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    manifest_summary_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    change_description: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    dossier: Mapped["ApplicationDossierModel"] = relationship("ApplicationDossierModel", back_populates="versions")
+
+
+class ApplicationDossierRequirementModel(Base):
+    __tablename__ = "application_dossier_requirements"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    dossier_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_dossiers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    requirement_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_mandatory: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    fulfillment_status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    evidence_reference: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    dossier: Mapped["ApplicationDossierModel"] = relationship("ApplicationDossierModel", back_populates="requirements")
+
+
+class ApplicationDocumentManifestModel(Base):
+    __tablename__ = "application_document_manifests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    dossier_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_dossiers.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
+    )
+    total_documents: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_complete: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    has_missing_mandatory: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    dossier: Mapped["ApplicationDossierModel"] = relationship("ApplicationDossierModel", back_populates="document_manifest")
+    items: Mapped[list["ApplicationDocumentManifestItemModel"]] = relationship(
+        "ApplicationDocumentManifestItemModel", back_populates="manifest", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationDocumentManifestItemModel(Base):
+    __tablename__ = "application_document_manifest_items"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    manifest_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_document_manifests.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    document_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    artifact_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    artifact_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    artifact_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    filename: Mapped[str] = mapped_column(String(256), nullable=False)
+    format: Mapped[str] = mapped_column(String(16), nullable=False)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    file_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_required: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    privacy_classification: Mapped[str] = mapped_column(String(32), default="applicant_private", nullable=False)
+    approval_state: Mapped[str] = mapped_column(String(32), default="approved", nullable=False)
+    future_upload_authorized: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    validation_status: Mapped[str] = mapped_column(String(32), default="valid", nullable=False)
+    validation_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    manifest: Mapped["ApplicationDocumentManifestModel"] = relationship(
+        "ApplicationDocumentManifestModel", back_populates="items"
+    )
+
+
+class ApplicationAnswerManifestModel(Base):
+    __tablename__ = "application_answer_manifests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    dossier_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_dossiers.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
+    )
+    total_answers: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    has_unresolved_sensitive: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    has_missing_facts: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    dossier: Mapped["ApplicationDossierModel"] = relationship("ApplicationDossierModel", back_populates="answer_manifest")
+    items: Mapped[list["ApplicationAnswerManifestItemModel"]] = relationship(
+        "ApplicationAnswerManifestItemModel", back_populates="manifest", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationAnswerManifestItemModel(Base):
+    __tablename__ = "application_answer_manifest_items"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    manifest_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_answer_manifests.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    question_key: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    answer_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    answer_source: Mapped[str] = mapped_column(String(32), default="profile", nullable=False)
+    provenance_reference: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    readiness_state: Mapped[str] = mapped_column(String(32), default="approved_reusable", nullable=False)
+    is_sensitive: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    sensitivity_category: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    approval_status: Mapped[str] = mapped_column(String(32), default="approved", nullable=False)
+    confidence_score: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    manifest: Mapped["ApplicationAnswerManifestModel"] = relationship(
+        "ApplicationAnswerManifestModel", back_populates="items"
+    )
+
+
+class ApplicationPreflightReportModel(Base):
+    __tablename__ = "application_preflight_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    overall_result: Mapped[str] = mapped_column(String(32), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    checks_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    blocking_reasons_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    warnings_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationReadinessEvaluationModel(Base):
+    __tablename__ = "application_readiness_evaluations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
+    )
+    readiness_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    local_preparation_ready: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    dossier_complete: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    plan_valid: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    required_reviews_resolved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    future_capabilities_available: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    future_action_authorized: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    submission_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    explanation_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    checks: Mapped[list["ApplicationReadinessCheckModel"]] = relationship(
+        "ApplicationReadinessCheckModel", back_populates="evaluation", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationReadinessCheckModel(Base):
+    __tablename__ = "application_readiness_checks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    evaluation_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_readiness_evaluations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    category: Mapped[str] = mapped_column(String(48), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    title: Mapped[str] = mapped_column(String(128), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_source: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    resolution_hint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    evaluation: Mapped["ApplicationReadinessEvaluationModel"] = relationship(
+        "ApplicationReadinessEvaluationModel", back_populates="checks"
+    )
+
+
+class ApplicationWorkflowPlanModel(Base):
+    __tablename__ = "application_workflow_plans"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dossier_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_dossiers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    plan_status: Mapped[str] = mapped_column(String(32), default="plan_ready", nullable=False, index=True)
+    total_steps: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    completed_local_steps: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_valid: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    validation_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    intent: Mapped["ApplicationIntentModel"] = relationship("ApplicationIntentModel", back_populates="plans")
+    steps: Mapped[list["ApplicationWorkflowStepModel"]] = relationship(
+        "ApplicationWorkflowStepModel", back_populates="plan", cascade="all, delete-orphan", lazy="selectin"
+    )
+    versions: Mapped[list["ApplicationWorkflowPlanVersionModel"]] = relationship(
+        "ApplicationWorkflowPlanVersionModel", back_populates="plan", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationWorkflowPlanVersionModel(Base):
+    __tablename__ = "application_workflow_plan_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    plan_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_workflow_plans.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    step_graph_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    change_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    plan: Mapped["ApplicationWorkflowPlanModel"] = relationship(
+        "ApplicationWorkflowPlanModel", back_populates="versions"
+    )
+
+
+class ApplicationWorkflowStepModel(Base):
+    __tablename__ = "application_workflow_steps"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    plan_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_workflow_plans.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    step_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    step_title: Mapped[str] = mapped_column(String(128), nullable=False)
+    capability_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    capability_availability: Mapped[str] = mapped_column(String(32), default="implemented", nullable=False)
+    side_effect_class: Mapped[str] = mapped_column(String(32), default="local_computation", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    requires_approval: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    approval_status: Mapped[str] = mapped_column(String(32), default="approved", nullable=False)
+    timeout_seconds: Mapped[int] = mapped_column(Integer, default=60, nullable=False)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_retries: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    output_summary_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    plan: Mapped["ApplicationWorkflowPlanModel"] = relationship("ApplicationWorkflowPlanModel", back_populates="steps")
+    dependencies: Mapped[list["ApplicationStepDependencyModel"]] = relationship(
+        "ApplicationStepDependencyModel",
+        foreign_keys="[ApplicationStepDependencyModel.step_id]",
+        back_populates="step",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    attempts: Mapped[list["ApplicationStepAttemptModel"]] = relationship(
+        "ApplicationStepAttemptModel", back_populates="step", cascade="all, delete-orphan"
+    )
+    checkpoints: Mapped[list["ApplicationStepCheckpointModel"]] = relationship(
+        "ApplicationStepCheckpointModel", back_populates="step", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationStepDependencyModel(Base):
+    __tablename__ = "application_step_dependencies"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    step_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_workflow_steps.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    depends_on_step_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_workflow_steps.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dependency_type: Mapped[str] = mapped_column(String(16), default="hard", nullable=False)
+
+    step: Mapped["ApplicationWorkflowStepModel"] = relationship(
+        "ApplicationWorkflowStepModel", foreign_keys=[step_id], back_populates="dependencies"
+    )
+
+
+class ApplicationStepAttemptModel(Base):
+    __tablename__ = "application_step_attempts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    step_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_workflow_steps.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    attempt_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    worker_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    error_details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    step: Mapped["ApplicationWorkflowStepModel"] = relationship("ApplicationWorkflowStepModel", back_populates="attempts")
+
+
+class ApplicationStepCheckpointModel(Base):
+    __tablename__ = "application_step_checkpoints"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    step_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_workflow_steps.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    state_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    state_data_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    step: Mapped["ApplicationWorkflowStepModel"] = relationship("ApplicationWorkflowStepModel", back_populates="checkpoints")
+
+
+class ApplicationApprovalRequirementModel(Base):
+    __tablename__ = "application_approval_requirements"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    gate_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    title: Mapped[str] = mapped_column(String(128), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    scope_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    decision_actor: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    intent: Mapped["ApplicationIntentModel"] = relationship("ApplicationIntentModel", back_populates="approvals")
+
+
+class ApplicationApprovalLinkModel(Base):
+    __tablename__ = "application_approval_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    approval_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_approval_requirements.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    step_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_workflow_steps.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+
+
+class ApplicationPreparationReservationModel(Base):
+    __tablename__ = "application_preparation_reservations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    resource_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    units_reserved: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="active", nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationPreparationEventModel(Base):
+    __tablename__ = "application_preparation_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationPreparationErrorModel(Base):
+    __tablename__ = "application_preparation_errors"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    task_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    step_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    error_category: Mapped[str] = mapped_column(String(48), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    stack_trace: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_recoverable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationPreparationAuditEventModel(Base):
+    __tablename__ = "application_preparation_audit_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    action: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationPreparationSettingsModel(Base):
+    __tablename__ = "application_preparation_settings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default="default")
+    auto_prepare_eligible_jobs: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    max_active_preparations: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    max_daily_preparations: Mapped[int] = mapped_column(Integer, default=25, nullable=False)
+    require_manual_resume_approval: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    require_manual_cover_letter_approval: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    auto_export_packages: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+
 
 
 
