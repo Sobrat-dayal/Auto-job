@@ -1,13 +1,11 @@
 """Deterministic policy evaluation and action risk classification."""
 
 import logging
-from typing import Any
 
 from app.security.authorization.contracts import (
     ActionEffect,
     AuthorizationRequest,
     GrantDefinition,
-    PermissionCategory,
     PolicyDefinition,
     RiskLevel,
 )
@@ -46,6 +44,19 @@ CAPABILITY_RISK_MAP: dict[str, RiskLevel] = {
     "text_compare": RiskLevel.LOW,
     "output_validate": RiskLevel.LOW,
     "code_inspect": RiskLevel.LOW,
+    # Stage 33 Read / Verify / Pre-Submission Inspection (Low Risk)
+    "application.completion.get_session": RiskLevel.LOW,
+    "application.completion.validate_inputs": RiskLevel.LOW,
+    "application.completion.resolve_fields": RiskLevel.LOW,
+    "application.completion.inspect_validation": RiskLevel.LOW,
+    "application.completion.verify_field": RiskLevel.LOW,
+    "application.completion.verify_attachment": RiskLevel.LOW,
+    "application.completion.get_checkpoint": RiskLevel.LOW,
+    "application.completion.pause": RiskLevel.LOW,
+    "application.completion.cancel": RiskLevel.LOW,
+    "application.completion.generate_pre_submission_report": RiskLevel.LOW,
+    "application.form.verify": RiskLevel.LOW,
+    "application.form.review": RiskLevel.LOW,
     # Moderate Risk (Drafting content, creating new files, non-destructive synthesis)
     "recruitment_draft_resume_bullets": RiskLevel.MODERATE,
     "recruitment_draft_recruiter_reply": RiskLevel.MODERATE,
@@ -59,6 +70,23 @@ CAPABILITY_RISK_MAP: dict[str, RiskLevel] = {
     "desktop_plan_operation": RiskLevel.MODERATE,
     "data_transform": RiskLevel.MODERATE,
     # High Risk (External execution, live form filling, outbound network, file mutation)
+    "application.form.fill.text": RiskLevel.HIGH,
+    "application.form.fill.email": RiskLevel.HIGH,
+    "application.form.fill.phone": RiskLevel.HIGH,
+    "application.form.fill.address": RiskLevel.HIGH,
+    "application.form.fill.education": RiskLevel.HIGH,
+    "application.form.fill.employment": RiskLevel.HIGH,
+    "application.form.fill.skills": RiskLevel.HIGH,
+    "application.form.fill.screening": RiskLevel.HIGH,
+    "application.form.select.dropdown": RiskLevel.HIGH,
+    "application.form.select.radio": RiskLevel.HIGH,
+    "application.form.select.checkbox": RiskLevel.HIGH,
+    "application.form.fill.date": RiskLevel.HIGH,
+    "application.form.attach.resume": RiskLevel.HIGH,
+    "application.form.attach.cover_letter": RiskLevel.HIGH,
+    "application.form.attach.supporting_document": RiskLevel.HIGH,
+    "application.form.navigate.intermediate": RiskLevel.HIGH,
+    "application.form.save_draft": RiskLevel.HIGH,
     "browser_navigate": RiskLevel.HIGH,
     "browser_submit_form": RiskLevel.HIGH,
     "email_send": RiskLevel.HIGH,

@@ -309,6 +309,26 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
             badge: 'v1',
           },
           {
+            id: 'jobs-form-intelligence',
+            title: 'Form Understanding & Mapping',
+            path: '/recruitment/form-intelligence',
+            availability: 'implemented',
+            roadmapStage: 'Stage 32',
+            description:
+              'Hybrid DOM, accessibility & visual portal inspection, conditional graphs, and verified applicant field mapping.',
+            badge: 'v1',
+          },
+          {
+            id: 'jobs-application-completion',
+            title: 'Form Completion & Review',
+            path: '/recruitment/application-completion',
+            availability: 'implemented',
+            roadmapStage: 'Stage 33',
+            description:
+              'Authorized hybrid form filling, approved document uploads, sensitive approval center, and 20-point pre-submission verification.',
+            badge: 'v1',
+          },
+          {
             id: 'jobs-recommended',
             title: 'Recommended Jobs',
             path: '/recruitment/recommended',

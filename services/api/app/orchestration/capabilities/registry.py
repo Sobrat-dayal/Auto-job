@@ -3,6 +3,13 @@
 import logging
 from typing import Any
 
+from app.computer.workflow_reliability.capabilities import (
+    CompileProcedureCapability,
+    ExecuteProcedureCapability,
+    ResumeExecutionCapability,
+    StartRecordingCapability,
+    StopRecordingCapability,
+)
 from app.orchestration.capabilities.automation import (
     WorkflowProposeTemplateCapability,
     WorkflowValidateConfigCapability,
@@ -24,43 +31,36 @@ from app.orchestration.capabilities.computer import (
     BrowserPlanNavigationCapability,
     BrowserSubmitFormCapability,
     BrowserTakeScreenshotCapability,
-    DesktopPlanOperationCapability,
+    DesktopExecuteActionCapability,
+    DesktopFindElementsCapability,
+    DesktopInspectTreeCapability,
+    DesktopInspectWindowCapability,
+    DesktopInvokeCapability,
     DesktopListApplicationsCapability,
     DesktopListWindowsCapability,
-    DesktopInspectWindowCapability,
-    DesktopInspectTreeCapability,
-    DesktopFindElementsCapability,
-    DesktopInvokeCapability,
-    DesktopSetValueCapability,
     DesktopManageWindowCapability,
-    DesktopExecuteActionCapability,
+    DesktopPlanOperationCapability,
+    DesktopSetValueCapability,
+    HybridClickCapability,
+    HybridExecuteCapability,
+    HybridExecuteTaskCapability,
+    HybridFallbackCapability,
+    HybridObserveCapability,
+    HybridProbeMethodsCapability,
+    HybridResolveTargetCapability,
+    HybridRouteActionCapability,
+    HybridTypeCapability,
     StructuralParseAccessibilityTreeCapability,
-    VisualInspectImageMetadataCapability,
     VisualCaptureDisplayCapability,
     VisualCaptureWindowCapability,
-    VisualRunOCRCapability,
-    VisualFindTextCapability,
-    VisualDetectElementsCapability,
-    VisualGroundCapability,
-    VisualExecuteActionCapability,
     VisualClickCapability,
+    VisualDetectElementsCapability,
     VisualEnterTextCapability,
-    HybridResolveTargetCapability,
-    HybridProbeMethodsCapability,
-    HybridRouteActionCapability,
-    HybridObserveCapability,
-    HybridExecuteCapability,
-    HybridClickCapability,
-    HybridTypeCapability,
-    HybridFallbackCapability,
-    HybridExecuteTaskCapability,
-)
-from app.computer.workflow_reliability.capabilities import (
-    StartRecordingCapability,
-    StopRecordingCapability,
-    CompileProcedureCapability,
-    ExecuteProcedureCapability,
-    ResumeExecutionCapability,
+    VisualExecuteActionCapability,
+    VisualFindTextCapability,
+    VisualGroundCapability,
+    VisualInspectImageMetadataCapability,
+    VisualRunOCRCapability,
 )
 from app.orchestration.capabilities.creative_comms import (
     CreativeSceneSpecificationCapability,
@@ -100,6 +100,12 @@ from app.orchestration.capabilities.text_classify import TextClassifyCapability
 from app.orchestration.capabilities.text_compare import TextCompareCapability
 from app.orchestration.capabilities.text_summarize import TextSummarizeCapability
 from app.orchestration.contracts import CapabilityDefinition
+from app.recruitment.applications.completion.capabilities import (
+    STAGE33_COMPLETION_CAPABILITIES,
+)
+from app.recruitment.applications.form_intelligence.capabilities import (
+    STAGE32_FORM_CAPABILITIES,
+)
 
 logger = logging.getLogger("autonom.orchestration.capabilities.registry")
 
@@ -211,6 +217,10 @@ class CapabilityRegistry:
             CompileProcedureCapability(),
             ExecuteProcedureCapability(),
             ResumeExecutionCapability(),
+            # Stage 32: Intelligent Application Form Understanding (Read-Only Inspection & Mapping)
+            *STAGE32_FORM_CAPABILITIES,
+            # Stage 33: Autonomous Job Application Form Completion & Pre-Submission Verification
+            *STAGE33_COMPLETION_CAPABILITIES,
         ]
         for cap in defaults:
             self.register(cap)

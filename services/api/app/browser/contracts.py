@@ -3,6 +3,7 @@
 from datetime import datetime
 from enum import Enum
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -37,6 +38,7 @@ class BrowserActionType(str, Enum):
     FILL = "fill"
     SELECT = "select"
     CHECK = "check"
+    SET_INPUT_FILES = "set_input_files"
     PRESS_KEY = "press_key"
     HOVER = "hover"
     SCROLL = "scroll"

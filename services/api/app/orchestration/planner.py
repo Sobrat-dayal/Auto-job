@@ -150,6 +150,91 @@ class PlanningAgent:
         """High-fidelity deterministic decomposition tailored to multi-agent specialist workflows."""
         goal_lower = goal.lower()
 
+        # 00. Stage 33 Authorized Application Form Completion & Pre-Submission Verification Workflow
+        if (
+            "complete application form" in goal_lower
+            or "fill application form" in goal_lower
+            or ("form completion" in goal_lower and ("pre-submission" in goal_lower or "handoff" in goal_lower))
+        ):
+            return [
+                WorkflowStepDefinition(
+                    step_id="step_validate_completion_inputs",
+                    title="Validate Stage 31 Dossier & Stage 32 Schema",
+                    description="Verify Stage 31 dossier alignment and Stage 32 form schema before touching portal controls.",
+                    capability_id="application.completion.validate_inputs",
+                    dependencies=[],
+                    input_bindings={"intent_id": "{{input.intent_id}}"},
+                    verification_policy=VerificationPolicy.DETERMINISTIC_ASSERTION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_execute_completion",
+                    title="Execute Authorized Form Completion & Attachments",
+                    description="Fill approved applicant data & attachments under explicit grants and stop before final submission.",
+                    capability_id="application.completion.start",
+                    dependencies=["step_validate_completion_inputs"],
+                    input_bindings={
+                        "intent_id": "{{input.intent_id}}",
+                        "session_id": "{{input.session_id}}",
+                        "target_url": "{{input.target_url}}",
+                        "is_fixture_mode": "{{input.is_fixture_mode}}",
+                        "html_fixture_content": "{{input.html_fixture_content}}",
+                        "grant_refs": "{{input.grant_refs}}",
+                        "override_applicant_profile": "{{input.override_applicant_profile}}",
+                    },
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_pre_submission_report",
+                    title="Generate Pre-Submission Verification & Stage 34 Handoff",
+                    description="Verify all 20 pre-submission checks with submission boundary strictly locked.",
+                    capability_id="application.completion.generate_pre_submission_report",
+                    dependencies=["step_execute_completion"],
+                    input_bindings={"session_id": "{{step_execute_completion.id}}"},
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+            ]
+
+        # 0. Stage 32 Authorized Application Form Inspection & Mapping Workflow
+        if "application form" in goal_lower and ("inspect" in goal_lower or "map" in goal_lower):
+            return [
+                WorkflowStepDefinition(
+                    step_id="step_inspect_portal",
+                    title="Authorize & Inspect Application Form (Hybrid DOM/AX/Visual)",
+                    description="Open permitted portal session, reconcile DOM/AX/visual signals, extract schema, and map applicant facts safely.",
+                    capability_id="application.form.inspect_portal",
+                    dependencies=[],
+                    input_bindings={
+                        "intent_id": "{{input.intent_id}}",
+                        "target_url": "{{input.target_url}}",
+                        "inspection_mode": "{{input.inspection_mode}}",
+                        "html_fixture_content": "{{input.html_fixture_content}}",
+                    },
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_verify_mappings",
+                    title="Verify Provenance & Sensitive Boundaries",
+                    description="Audit generated mappings for missing info, conflicts, sensitive gates, and confirm zero fields filled.",
+                    capability_id="application.form.validate_mappings",
+                    dependencies=["step_inspect_portal"],
+                    input_bindings={
+                        "snapshot_id": "{{step_inspect_portal.active_snapshot_id}}",
+                    },
+                    verification_policy=VerificationPolicy.DETERMINISTIC_ASSERTION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_evaluate_readiness",
+                    title="Evaluate Stage 33 Readiness Contract",
+                    description="Produce honest readiness evaluation and Stage 33 handoff contract.",
+                    capability_id="application.form.get_readiness",
+                    dependencies=["step_verify_mappings"],
+                    input_bindings={
+                        "snapshot_id": "{{step_inspect_portal.active_snapshot_id}}",
+                    },
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+            ]
+
         # 1. Full Multi-Agent Recruitment & Tailoring Collaboration Workflow (Stage 13)
         if (
             ("interview" in goal_lower and "resume" in goal_lower)

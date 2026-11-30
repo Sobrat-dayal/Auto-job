@@ -254,6 +254,16 @@ AUTONOM is an enterprise-grade, multi-agent Windows 11 desktop application desig
 - [Job Discovery Policy Pre-filtering Integration](file:///e:/proooo/AUTO%20JOB/docs/JOB_DISCOVERY_POLICY_INTEGRATION.md)
 - [Job Discovery Agent Integration](file:///e:/proooo/AUTO%20JOB/docs/JOB_DISCOVERY_AGENT_INTEGRATION.md)
 - [Job Discovery Testing & Verification](file:///e:/proooo/AUTO%20JOB/docs/JOB_DISCOVERY_TESTING.md)
+- [Application Form Intelligence Architecture (Stage 32)](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FORM_INTELLIGENCE_ARCHITECTURE.md)
+- [Application Portal Registry & Support Policy](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_PORTAL_REGISTRY.md)
+- [Application Form Inspection & Security](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FORM_SECURITY.md)
+- [Application Form Data Mapping & Stage 33 Readiness](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FORM_READINESS.md)
+- [Application Form UI & Testing](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FORM_TESTING.md)
+- [Application Form Completion Architecture (Stage 33)](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FORM_COMPLETION_ARCHITECTURE.md)
+- [Application Completion Execution & Hybrid Interaction](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_COMPLETION_HYBRID_INTERACTION.md)
+- [Application Completion Document Uploads & Security](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_COMPLETION_SECURITY.md)
+- [Pre-Submission Verification & Stage 34 Handoff](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_PRE_SUBMISSION_VERIFICATION.md)
+- [Application Completion UI & Testing](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_COMPLETION_TESTING.md)
 - [Stage Progress Log](file:///e:/proooo/AUTO%20JOB/docs/STAGE_LOG.md)
 
 ## Development Setup

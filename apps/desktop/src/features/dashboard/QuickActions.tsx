@@ -72,6 +72,13 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       onClick: () => onNavigate('/applications'),
     },
     {
+      label: 'Form Completion',
+      desc: 'Pre-submission execution (Stage 33)',
+      icon: Briefcase,
+      color: 'text-accent-cyan',
+      onClick: () => onNavigate('/recruitment/application-completion'),
+    },
+    {
       label: 'Agents Swarm',
       desc: 'Fleet supervisor (Stage 12)',
       icon: Bot,

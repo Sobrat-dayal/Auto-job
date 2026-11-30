@@ -1,24 +1,21 @@
 """Agent Manifest Catalog and Manifest Validation for AUTONOM (Stage 13)."""
 
 import logging
-from typing import Any
 
 from app.orchestration.agents.contracts import (
     AgentCategory,
-    AgentContextPolicy,
     AgentExecutionLimits,
     AgentManifest,
     AgentModelProfile,
     AvailabilityState,
 )
-from app.orchestration.contracts import VerificationPolicy
 
 logger = logging.getLogger("autonom.orchestration.agents.manifests")
 
 
 def validate_manifest(manifest: AgentManifest) -> list[str]:
     """Validate an AgentManifest for integrity, schema validity, and policy conformance.
-    
+
     Returns a list of error strings (empty if valid).
     """
     errors: list[str] = []
@@ -202,13 +199,49 @@ def build_default_manifests() -> list[AgentManifest]:
             description="Analyzes application question requirements, classifies input fields, drafts evidence-backed responses.",
             category=AgentCategory.RECRUITMENT,
             version="1.0.0",
-            capabilities=["recruitment_classify_application_fields"],
+            capabilities=[
+                "recruitment_classify_application_fields",
+                "application.form.inspect_portal",
+                "application.form.inspect_structure",
+                "application.form.inspect_accessibility",
+                "application.form.capture_observation",
+                "application.form.list_fields",
+                "application.form.inspect_field",
+                "application.form.get_validation_rules",
+                "application.form.get_conditions",
+                "application.form.get_navigation",
+                "application.form.generate_mappings",
+                "application.form.validate_mappings",
+                "application.form.get_missing_information",
+                "application.form.get_sensitive_questions",
+                "application.form.get_readiness",
+                "application.form.get_history",
+                "application.form.cancel_inspection",
+                "application.completion.start",
+                "application.completion.get_session",
+                "application.completion.validate_inputs",
+                "application.completion.resolve_fields",
+                "application.completion.fill_approved_field",
+                "application.completion.select_approved_option",
+                "application.completion.fill_approved_answer",
+                "application.completion.attach_approved_document",
+                "application.completion.inspect_validation",
+                "application.completion.verify_field",
+                "application.completion.verify_attachment",
+                "application.completion.navigate_authorized_step",
+                "application.completion.refresh_form_schema",
+                "application.completion.get_checkpoint",
+                "application.completion.pause",
+                "application.completion.resume",
+                "application.completion.cancel",
+                "application.completion.generate_pre_submission_report",
+            ],
             required_permissions=[],
-            execution_limits=AgentExecutionLimits(timeout_seconds=60, concurrency_limit=2),
+            execution_limits=AgentExecutionLimits(timeout_seconds=120, concurrency_limit=2),
             model_profile=AgentModelProfile(task_category="general", local_first=True, temperature=0.2),
             availability_state=AvailabilityState.LIMITED,
-            roadmap_stage="Stage 13 (Limited) / Stages 31-35 (Browser Submission)",
-            system_instructions="Classify form fields and map to verified profile data. Do not execute browser submissions.",
+            roadmap_stage="Stages 32–33 (Form Understanding & Completion Active) / Stages 34–35 (Submission & Tracking)",
+            system_instructions="Inspect forms, fill approved fields and documents strictly under verified grants, verify readback, and stop before final submission.",
         ),
         AgentManifest(
             agent_id="recruitment_comms_agent",

@@ -2,6 +2,7 @@
 
 import logging
 from typing import Any
+
 from playwright.async_api import Page
 
 from app.browser.contracts import BrowserActionType
@@ -60,6 +61,18 @@ class ActionVerifier:
                         verification["notes"].append(f"Checkbox state mismatch: expected {expected_checked}, got {is_checked}")
                     else:
                         verification["notes"].append("Checkbox state verified.")
+
+            elif action_type == BrowserActionType.SET_INPUT_FILES:
+                if target_locator:
+                    loc = LocatorResolver.resolve(page, target_locator)
+                    attached_names = await loc.evaluate(
+                        "(el) => el.files ? Array.from(el.files).map(f => f.name) : []"
+                    )
+                    if not attached_names:
+                        verification["verified"] = False
+                        verification["notes"].append("No files present on target input element after set_input_files.")
+                    else:
+                        verification["notes"].append(f"Attached files verified on element: {attached_names}")
 
             elif action_type == BrowserActionType.CLICK:
                 cur_url = page.url

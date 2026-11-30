@@ -4,18 +4,19 @@
 
 Stage 31 prepares the deterministic foundations for the remaining stages of **Phase 7 — Autonomous Job Application Execution**:
 
-### Stage 32: Application Form Understanding
-Stage 31 supplies:
-- Valid `ApplicationIntentModel` with verified canonical job destination.
-- `ApplicationDossierModel` containing required documents and candidate screening answers.
-- Pre-validated HTTPS application URLs.
-- Stage 32 will dynamically parse live employer portal form fields, dropdowns, and file upload inputs.
+### Stage 32: Application Form Understanding *(Completed & Verified)*
+Stage 32 consumes Stage 31 intents/dossiers and supplies to Stage 33:
+- `ApplicationFormSnapshotModel` + `ApplicationFormVersionModel` with SHA-256 structural fingerprints.
+- Verified `ApplicationFormFieldModel` schemas, `ApplicationFormConditionModel` dependency graphs, and multi-strategy `ApplicationFormLocatorModel` chains.
+- Grounded `ApplicationFormFieldMappingModel` entries with `never_filled_verified = True`, strict experience distinction, sensitive auto-fill blocks (`auto_fill_blocked = True`), and local approved document SHA-256 references (`future_upload_prohibited_in_stage32 = True`).
+- Honest `Stage33HandoffContract` (`FormReadinessReportModel`) enforcing `requires_live_revalidation_in_stage33 = True`, `submission_confirmed = False`, and `completion_executed = False`.
 
-### Stage 33: Authorized Form Completion
-Stage 31 supplies:
-- Typed `ApplicationAnswerManifestItemModel` mapping profile facts to question keys.
-- Approved resume and cover letter file paths with SHA-256 hashes.
-- Mandatory approval gates for sensitive declarations and attestations.
+### Stage 33: Authorized Form Completion *(Completed & Verified)*
+Stage 33 consumes Stage 31 dossiers/intents and Stage 32 form snapshots/mappings and supplies to Stage 34:
+- Verified non-submitting completion sessions (`ApplicationCompletionSessionModel` across 25 normalized tables) with DOM/normalized/visual readback evidence.
+- Verified approved document attachments (`ApplicationCompletionDocumentAttachmentModel`) with SHA-256 hashes and `OUTCOME_UNKNOWN` side-effect reconciliation ledgers.
+- Explicitly scoped `ApplicationCompletionSensitiveApprovalModel` records for work authorization, demographics, and legal attestations.
+- A 20-check `PreSubmissionReportSchema` and `Stage34HandoffContract` enforcing `submitted_in_stage33 = False`, `submission_confirmed = False`, `submission_boundary_locked = True`, and `requires_live_revalidation_in_stage34 = True`.
 
 ### Stage 34: Authorized Application Submission
 Stage 31 supplies:

@@ -52,6 +52,12 @@ const JobMonitoringWorkspace = React.lazy(
 const ApplicationPreparationWorkspace = React.lazy(
   () => import('@/features/recruitment/application-preparation/ApplicationPreparationWorkspace').then((m) => ({ default: m.ApplicationPreparationWorkspace }))
 );
+const FormIntelligenceWorkspace = React.lazy(
+  () => import('@/features/recruitment/form-intelligence/FormIntelligenceWorkspace').then((m) => ({ default: m.FormIntelligenceWorkspace }))
+);
+const ApplicationCompletionWorkspace = React.lazy(
+  () => import('@/features/recruitment/application-completion/ApplicationCompletionWorkspace').then((m) => ({ default: m.ApplicationCompletionWorkspace }))
+);
 const ComputerWorkspace = React.lazy(() => import('@/features/computer/ComputerWorkspace'));
 const CommunicationsWorkspace = React.lazy(
   () => import('@/features/communications/CommunicationsWorkspace')
@@ -138,6 +144,12 @@ export const AppContent: React.FC = () => {
 
               <Route path="/recruitment/application-preparation" element={<ApplicationPreparationWorkspace />} />
               <Route path="/recruitment/application-preparation/*" element={<ApplicationPreparationWorkspace />} />
+
+              <Route path="/recruitment/form-intelligence" element={<FormIntelligenceWorkspace />} />
+              <Route path="/recruitment/form-intelligence/*" element={<FormIntelligenceWorkspace />} />
+
+              <Route path="/recruitment/application-completion" element={<ApplicationCompletionWorkspace />} />
+              <Route path="/recruitment/application-completion/*" element={<ApplicationCompletionWorkspace />} />
 
               <Route path="/recruitment" element={<RecruitmentWorkspace />} />
               <Route path="/recruitment/*" element={<RecruitmentWorkspace />} />

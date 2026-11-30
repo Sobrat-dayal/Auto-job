@@ -312,6 +312,31 @@ import type {
   PreparationCheckpointResponse,
   PreparationOverviewStats,
   PreparationSettingsConfig,
+  PortalAdapterDescriptor,
+  FormInspectRequest,
+  FormInspectionSummary,
+  FormOverviewStats,
+  FormSnapshotData,
+  FormFieldItem,
+  FormFieldMappingItem,
+  FormMissingInfoItem,
+  FormSensitiveQuestionItem,
+  FormMappingConflictItem,
+  FormReadinessReportData,
+  FormReviewQueueItem,
+  FormIntelligenceSettingsData,
+  CompletionOverviewStats,
+  CompletionSessionCreatePayload,
+  CompletionSessionItem,
+  CompletionFieldActionItem,
+  DocumentAttachmentRecordItem,
+  SideEffectLedgerItem,
+  CompletionValidationErrorItem,
+  CompletionCheckpointItem,
+  CompletionReviewItem,
+  PreSubmissionReportData,
+  Stage34HandoffContractData,
+  CompletionSettingsData,
 } from '@autonom/shared-types';
 import type {
   DashboardActivityEvent,
@@ -3692,6 +3717,349 @@ export class ApiClient {
 
   async updatePreparationSettings(settings: PreparationSettingsConfig): Promise<PreparationSettingsConfig> {
     return this.request<PreparationSettingsConfig>('/api/v1/application-preparation/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Stage 32: Intelligent Application Form Understanding & Mapping
+  // ---------------------------------------------------------------------------
+
+  async getFormIntelligenceStatus(): Promise<FormOverviewStats> {
+    return this.request<FormOverviewStats>('/api/v1/application-forms/status');
+  }
+
+  async listApplicationPortals(): Promise<PortalAdapterDescriptor[]> {
+    return this.request<PortalAdapterDescriptor[]>('/api/v1/application-forms/portals');
+  }
+
+  async listFormPortalSessions(): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>('/api/v1/application-forms/sessions');
+  }
+
+  async inspectApplicationForm(intentId: string, req: FormInspectRequest): Promise<FormInspectionSummary> {
+    return this.request<FormInspectionSummary>(
+      `/api/v1/application-forms/intents/${encodeURIComponent(intentId)}/inspect`,
+      {
+        method: 'POST',
+        body: JSON.stringify(req),
+      }
+    );
+  }
+
+  async listFormInspections(intentId?: string): Promise<FormInspectionSummary[]> {
+    const q = intentId ? `?intent_id=${encodeURIComponent(intentId)}` : '';
+    return this.request<FormInspectionSummary[]>(`/api/v1/application-forms/inspections${q}`);
+  }
+
+  async getFormInspection(inspectionId: string): Promise<FormInspectionSummary> {
+    return this.request<FormInspectionSummary>(
+      `/api/v1/application-forms/inspections/${encodeURIComponent(inspectionId)}`
+    );
+  }
+
+  async cancelFormInspection(inspectionId: string, reason = 'Cancelled by user'): Promise<FormInspectionSummary> {
+    return this.request<FormInspectionSummary>(
+      `/api/v1/application-forms/inspections/${encodeURIComponent(inspectionId)}/cancel?reason=${encodeURIComponent(reason)}`,
+      { method: 'POST' }
+    );
+  }
+
+  async resumeFormInspection(inspectionId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-forms/inspections/${encodeURIComponent(inspectionId)}/resume`,
+      { method: 'POST' }
+    );
+  }
+
+  async listFormCheckpoints(inspectionId: string): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>(
+      `/api/v1/application-forms/inspections/${encodeURIComponent(inspectionId)}/checkpoints`
+    );
+  }
+
+  async listFormEvents(inspectionId: string): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>(
+      `/api/v1/application-forms/inspections/${encodeURIComponent(inspectionId)}/events`
+    );
+  }
+
+  async getFormSnapshot(formId: string): Promise<FormSnapshotData> {
+    return this.request<FormSnapshotData>(`/api/v1/application-forms/forms/${encodeURIComponent(formId)}`);
+  }
+
+  async getFormNavigation(formId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-forms/forms/${encodeURIComponent(formId)}/navigation`
+    );
+  }
+
+  async getFormFieldDetail(fieldId: string): Promise<FormFieldItem> {
+    return this.request<FormFieldItem>(`/api/v1/application-forms/fields/${encodeURIComponent(fieldId)}`);
+  }
+
+  async getFormMappings(formId: string): Promise<FormFieldMappingItem[]> {
+    return this.request<FormFieldMappingItem[]>(
+      `/api/v1/application-forms/forms/${encodeURIComponent(formId)}/mappings`
+    );
+  }
+
+  async reviewFormMapping(
+    mappingId: string,
+    payload: {
+      decision: string;
+      corrected_selected_option_label?: string;
+      corrected_selected_option_value?: string;
+      notes?: string;
+    }
+  ): Promise<FormFieldMappingItem> {
+    return this.request<FormFieldMappingItem>(
+      `/api/v1/application-forms/mappings/${encodeURIComponent(mappingId)}/review`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  async getFormMissingInformation(formId: string): Promise<FormMissingInfoItem[]> {
+    return this.request<FormMissingInfoItem[]>(
+      `/api/v1/application-forms/forms/${encodeURIComponent(formId)}/missing-information`
+    );
+  }
+
+  async getFormSensitiveQuestions(formId: string): Promise<FormSensitiveQuestionItem[]> {
+    return this.request<FormSensitiveQuestionItem[]>(
+      `/api/v1/application-forms/forms/${encodeURIComponent(formId)}/sensitive-questions`
+    );
+  }
+
+  async getFormMappingConflicts(formId: string): Promise<FormMappingConflictItem[]> {
+    return this.request<FormMappingConflictItem[]>(
+      `/api/v1/application-forms/forms/${encodeURIComponent(formId)}/conflicts`
+    );
+  }
+
+  async getFormReadinessReport(formId: string): Promise<FormReadinessReportData | null> {
+    return this.request<FormReadinessReportData | null>(
+      `/api/v1/application-forms/forms/${encodeURIComponent(formId)}/readiness`
+    );
+  }
+
+  async getFormReviewQueue(status?: string): Promise<FormReviewQueueItem[]> {
+    const q = status ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request<FormReviewQueueItem[]>(`/api/v1/application-forms/review-queue${q}`);
+  }
+
+  async getFormDiagnostics(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-forms/diagnostics');
+  }
+
+  async getFormIntelligenceSettings(): Promise<FormIntelligenceSettingsData> {
+    return this.request<FormIntelligenceSettingsData>('/api/v1/application-forms/settings');
+  }
+
+  async updateFormIntelligenceSettings(
+    settings: FormIntelligenceSettingsData
+  ): Promise<FormIntelligenceSettingsData> {
+    return this.request<FormIntelligenceSettingsData>('/api/v1/application-forms/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Stage 33: Autonomous Application Form Completion & Pre-Submission API
+  // -------------------------------------------------------------------------
+
+  async getCompletionStatus(): Promise<CompletionOverviewStats> {
+    return this.request<CompletionOverviewStats>('/api/v1/application-completion/status');
+  }
+
+  async listCompletionSessions(
+    intentId?: string,
+    state?: string
+  ): Promise<CompletionSessionItem[]> {
+    const params = new URLSearchParams();
+    if (intentId) params.set('intent_id', intentId);
+    if (state) params.set('state', state);
+    const q = params.toString() ? `?${params.toString()}` : '';
+    return this.request<CompletionSessionItem[]>(`/api/v1/application-completion/sessions${q}`);
+  }
+
+  async createCompletionSession(
+    payload: CompletionSessionCreatePayload
+  ): Promise<CompletionSessionItem> {
+    return this.request<CompletionSessionItem>('/api/v1/application-completion/sessions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getCompletionSession(sessionId: string): Promise<CompletionSessionItem> {
+    return this.request<CompletionSessionItem>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}`
+    );
+  }
+
+  async startCompletionSession(
+    sessionId: string,
+    options?: { allow_intermediate_navigation?: boolean; allow_draft_save?: boolean }
+  ): Promise<CompletionSessionItem> {
+    return this.request<CompletionSessionItem>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/start`,
+      {
+        method: 'POST',
+        body: JSON.stringify(options || {}),
+      }
+    );
+  }
+
+  async pauseCompletionSession(sessionId: string, reason = 'Paused by user'): Promise<CompletionSessionItem> {
+    return this.request<CompletionSessionItem>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/pause`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }
+    );
+  }
+
+  async resumeCompletionSession(
+    sessionId: string,
+    userTakeoverCompleted = false
+  ): Promise<CompletionSessionItem> {
+    return this.request<CompletionSessionItem>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/resume`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ user_takeover_completed: userTakeoverCompleted }),
+      }
+    );
+  }
+
+  async cancelCompletionSession(sessionId: string, reason = 'Cancelled by user'): Promise<CompletionSessionItem> {
+    return this.request<CompletionSessionItem>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/cancel`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      }
+    );
+  }
+
+  async revalidateCompletionSession(sessionId: string): Promise<PreSubmissionReportData> {
+    return this.request<PreSubmissionReportData>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/revalidate`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  }
+
+  async getCompletionFields(sessionId: string): Promise<CompletionFieldActionItem[]> {
+    return this.request<CompletionFieldActionItem[]>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/fields`
+    );
+  }
+
+  async getCompletionAttachments(sessionId: string): Promise<DocumentAttachmentRecordItem[]> {
+    return this.request<DocumentAttachmentRecordItem[]>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/attachments`
+    );
+  }
+
+  async getCompletionValidation(sessionId: string): Promise<CompletionValidationErrorItem[]> {
+    return this.request<CompletionValidationErrorItem[]>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/validation`
+    );
+  }
+
+  async getCompletionCheckpoints(sessionId: string): Promise<CompletionCheckpointItem[]> {
+    return this.request<CompletionCheckpointItem[]>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/checkpoints`
+    );
+  }
+
+  async getCompletionHistory(sessionId: string): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/history`
+    );
+  }
+
+  async getCompletionSideEffects(sessionId: string): Promise<SideEffectLedgerItem[]> {
+    return this.request<SideEffectLedgerItem[]>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/side-effects`
+    );
+  }
+
+  async getCompletionPreSubmission(sessionId: string): Promise<PreSubmissionReportData | null> {
+    return this.request<PreSubmissionReportData | null>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/pre-submission`
+    );
+  }
+
+  async verifyCompletionSession(sessionId: string): Promise<PreSubmissionReportData> {
+    return this.request<PreSubmissionReportData>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/verify`,
+      { method: 'POST' }
+    );
+  }
+
+  async prepareStage34Handoff(sessionId: string): Promise<Stage34HandoffContractData> {
+    return this.request<Stage34HandoffContractData>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/prepare-handoff`,
+      { method: 'POST' }
+    );
+  }
+
+  async getCompletionSensitiveApprovals(sessionId: string): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/sensitive-approvals`
+    );
+  }
+
+  async getCompletionConditionalBranches(sessionId: string): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/conditional-branches`
+    );
+  }
+
+  async getCompletionNavigationHistory(sessionId: string): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>(
+      `/api/v1/application-completion/sessions/${encodeURIComponent(sessionId)}/navigation`
+    );
+  }
+
+  async listCompletionReviewQueue(status?: string): Promise<CompletionReviewItem[]> {
+    const q = status ? `?status_filter=${encodeURIComponent(status)}` : '';
+    return this.request<CompletionReviewItem[]>(`/api/v1/application-completion/review-queue${q}`);
+  }
+
+  async resolveCompletionReview(
+    reviewId: string,
+    payload: { decision: string; approved_value?: string; notes?: string }
+  ): Promise<CompletionReviewItem> {
+    return this.request<CompletionReviewItem>(
+      `/api/v1/application-completion/reviews/${encodeURIComponent(reviewId)}/resolve`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  async getCompletionDiagnostics(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-completion/diagnostics');
+  }
+
+  async getCompletionSettings(): Promise<CompletionSettingsData> {
+    return this.request<CompletionSettingsData>('/api/v1/application-completion/settings');
+  }
+
+  async updateCompletionSettings(
+    settings: CompletionSettingsData
+  ): Promise<CompletionSettingsData> {
+    return this.request<CompletionSettingsData>('/api/v1/application-completion/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
     });

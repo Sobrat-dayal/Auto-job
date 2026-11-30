@@ -3032,6 +3032,1359 @@ class ApplicationPreparationSettingsModel(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
+# ---------------------------------------------------------------------------
+# Stage 32: Intelligent Application Form Understanding & Mapping Models
+# ---------------------------------------------------------------------------
+
+
+class ApplicationPortalModel(Base):
+    __tablename__ = "application_portals"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=generate_uuid)
+    provider_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    display_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    support_category: Mapped[str] = mapped_column(String(48), default="generic_inspectable", nullable=False)
+    host_patterns_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    supported_observation_methods_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    known_form_patterns_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    auth_requirement: Mapped[str] = mapped_column(String(48), default="publicly_accessible", nullable=False)
+    navigation_limitations_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    supported_field_types_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    unsupported_behaviors_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    tested_form_versions_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    versions: Mapped[list["ApplicationPortalVersionModel"]] = relationship(
+        "ApplicationPortalVersionModel", back_populates="portal", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ApplicationPortalVersionModel(Base):
+    __tablename__ = "application_portal_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    portal_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("application_portals.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    capabilities_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    change_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    portal: Mapped["ApplicationPortalModel"] = relationship("ApplicationPortalModel", back_populates="versions")
+
+
+class ApplicationFormSessionModel(Base):
+    __tablename__ = "application_form_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    owner_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    portal_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("application_portals.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    browser_session_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    tab_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    origin: Mapped[str] = mapped_column(String(256), nullable=False)
+    current_url: Mapped[str] = mapped_column(Text, nullable=False)
+    inspection_mode: Mapped[str] = mapped_column(String(32), default="hybrid", nullable=False)
+    auth_state: Mapped[str] = mapped_column(String(48), default="publicly_accessible", nullable=False)
+    current_step_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    observation_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    form_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    authorization_grant_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(48), default="created", nullable=False, index=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    inspections: Mapped[list["ApplicationFormInspectionModel"]] = relationship(
+        "ApplicationFormInspectionModel", back_populates="session", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationFormInspectionModel(Base):
+    __tablename__ = "application_form_inspections"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dossier_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("application_dossiers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    form_session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    owner_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    portal_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    target_url: Mapped[str] = mapped_column(Text, nullable=False)
+    inspection_mode: Mapped[str] = mapped_column(String(32), default="hybrid", nullable=False)
+    status: Mapped[str] = mapped_column(String(48), default="created", nullable=False, index=True)
+    coverage_state: Mapped[str] = mapped_column(String(48), default="additional_steps_unknown", nullable=False)
+    readiness_state: Mapped[str] = mapped_column(String(48), default="not_ready", nullable=False)
+    active_snapshot_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    total_fields_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    required_fields_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    mapped_fields_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    missing_fields_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    sensitive_questions_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    conflicts_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    unknown_controls_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_cancelled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    cancellation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    submission_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    completion_executed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    session: Mapped["ApplicationFormSessionModel"] = relationship(
+        "ApplicationFormSessionModel", back_populates="inspections"
+    )
+    snapshots: Mapped[list["ApplicationFormSnapshotModel"]] = relationship(
+        "ApplicationFormSnapshotModel", back_populates="inspection", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ApplicationFormSnapshotModel(Base):
+    __tablename__ = "application_form_snapshots"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    inspection_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_inspections.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    form_session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    portal_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    page_url: Mapped[str] = mapped_column(Text, nullable=False)
+    page_title: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    current_step_key: Mapped[str] = mapped_column(String(64), default="step_1", nullable=False)
+    form_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    version_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    coverage_state: Mapped[str] = mapped_column(String(48), default="current_step_inspected", nullable=False)
+    inspector_version: Mapped[str] = mapped_column(String(32), default="32.1.0", nullable=False)
+    locator_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    submission_boundary_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    submission_control_text: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    autosave_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    autosave_signals_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    iframe_inventory_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    shadow_dom_inventory_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    viewport_metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    limitations_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    is_immutable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_stale: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    observation_timestamp: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    inspection: Mapped["ApplicationFormInspectionModel"] = relationship(
+        "ApplicationFormInspectionModel", back_populates="snapshots"
+    )
+    steps: Mapped[list["ApplicationFormStepModel"]] = relationship(
+        "ApplicationFormStepModel", back_populates="snapshot", cascade="all, delete-orphan", lazy="selectin"
+    )
+    fields: Mapped[list["ApplicationFormFieldModel"]] = relationship(
+        "ApplicationFormFieldModel", back_populates="snapshot", cascade="all, delete-orphan", lazy="selectin"
+    )
+    conditions: Mapped[list["ApplicationFormConditionModel"]] = relationship(
+        "ApplicationFormConditionModel", back_populates="snapshot", cascade="all, delete-orphan", lazy="selectin"
+    )
+    versions: Mapped[list["ApplicationFormVersionModel"]] = relationship(
+        "ApplicationFormVersionModel", back_populates="snapshot", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ApplicationFormVersionModel(Base):
+    __tablename__ = "application_form_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    form_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)
+    diff_summary_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    change_reason: Mapped[str] = mapped_column(Text, default="Initial form observation", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    snapshot: Mapped["ApplicationFormSnapshotModel"] = relationship(
+        "ApplicationFormSnapshotModel", back_populates="versions"
+    )
+
+
+class ApplicationFormStepModel(Base):
+    __tablename__ = "application_form_steps"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    step_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    step_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    step_order: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_observed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_review_step: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_submission_boundary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    exploration_restricted: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    navigation_controls_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    completion_dependencies_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    sections_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+    snapshot: Mapped["ApplicationFormSnapshotModel"] = relationship(
+        "ApplicationFormSnapshotModel", back_populates="steps"
+    )
+
+
+class ApplicationFormStepRelationshipModel(Base):
+    __tablename__ = "application_form_step_relationships"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    from_step_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_steps.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    to_step_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("application_form_steps.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    target_step_label: Mapped[str] = mapped_column(String(128), default="Unknown Next Step", nullable=False)
+    edge_type: Mapped[str] = mapped_column(String(32), default="next", nullable=False)
+    is_observed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_inferred: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    trigger_control_label: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    side_effect_risk: Mapped[str] = mapped_column(String(48), default="unknown_risk", nullable=False)
+
+
+class ApplicationFormFieldModel(Base):
+    __tablename__ = "application_form_fields"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    step_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("application_form_steps.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    field_key: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    section_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    field_group: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    original_tag: Mapped[str] = mapped_column(String(32), nullable=False)
+    control_type: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    semantic_category: Mapped[str] = mapped_column(String(64), default="unknown", nullable=False, index=True)
+    question_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    accessible_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    requiredness: Mapped[str] = mapped_column(String(48), default="unknown", nullable=False)
+    hybrid_confidence: Mapped[str] = mapped_column(String(48), default="not_recognized", nullable=False)
+    is_visible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_conditional: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_sensitive: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_legal_attestation: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_voluntary_disclosure: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_submission_control: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    side_effect_risk: Mapped[str] = mapped_column(String(48), default="pure_observation", nullable=False)
+    is_in_shadow_dom: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    shadow_host_accessible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    iframe_origin: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    iframe_accessible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    dom_attributes_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    limitations_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    snapshot: Mapped["ApplicationFormSnapshotModel"] = relationship(
+        "ApplicationFormSnapshotModel", back_populates="fields"
+    )
+    labels: Mapped[list["ApplicationFormFieldLabelModel"]] = relationship(
+        "ApplicationFormFieldLabelModel", back_populates="field", cascade="all, delete-orphan", lazy="selectin"
+    )
+    options: Mapped[list["ApplicationFormFieldOptionModel"]] = relationship(
+        "ApplicationFormFieldOptionModel", back_populates="field", cascade="all, delete-orphan", lazy="selectin"
+    )
+    validation_rules: Mapped[list["ApplicationFormValidationRuleModel"]] = relationship(
+        "ApplicationFormValidationRuleModel", back_populates="field", cascade="all, delete-orphan", lazy="selectin"
+    )
+    locators: Mapped[list["ApplicationFormLocatorModel"]] = relationship(
+        "ApplicationFormLocatorModel", back_populates="field", cascade="all, delete-orphan", lazy="selectin"
+    )
+    visual_evidence: Mapped[list["ApplicationFormVisualEvidenceModel"]] = relationship(
+        "ApplicationFormVisualEvidenceModel", back_populates="field", cascade="all, delete-orphan", lazy="selectin"
+    )
+    structural_evidence: Mapped[list["ApplicationFormStructuralEvidenceModel"]] = relationship(
+        "ApplicationFormStructuralEvidenceModel", back_populates="field", cascade="all, delete-orphan", lazy="selectin"
+    )
+    versions: Mapped[list["ApplicationFormFieldVersionModel"]] = relationship(
+        "ApplicationFormFieldVersionModel", back_populates="field", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationFormFieldVersionModel(Base):
+    __tablename__ = "application_form_field_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    field_state_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    field: Mapped["ApplicationFormFieldModel"] = relationship("ApplicationFormFieldModel", back_populates="versions")
+
+
+class ApplicationFormFieldLabelModel(Base):
+    __tablename__ = "application_form_field_labels"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    resolution_source: Mapped[str] = mapped_column(String(48), nullable=False)
+    label_text: Mapped[str] = mapped_column(Text, nullable=False)
+    helper_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    qualifier_tokens_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    confidence_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    field: Mapped["ApplicationFormFieldModel"] = relationship("ApplicationFormFieldModel", back_populates="labels")
+
+
+class ApplicationFormFieldOptionModel(Base):
+    __tablename__ = "application_form_field_options"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    option_label: Mapped[str] = mapped_column(String(256), nullable=False)
+    option_value: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    option_group: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    is_disabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    order_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    field: Mapped["ApplicationFormFieldModel"] = relationship("ApplicationFormFieldModel", back_populates="options")
+
+
+class ApplicationFormValidationRuleModel(Base):
+    __tablename__ = "application_form_validation_rules"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    rule_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    rule_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_attribute: Mapped[str] = mapped_column(String(64), nullable=False)
+    error_message_template: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    field: Mapped["ApplicationFormFieldModel"] = relationship(
+        "ApplicationFormFieldModel", back_populates="validation_rules"
+    )
+
+
+class ApplicationFormConditionModel(Base):
+    __tablename__ = "application_form_conditions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source_field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    target_field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    predicate_operator: Mapped[str] = mapped_column(String(32), default="equals", nullable=False)
+    expected_value_json: Mapped[Any] = mapped_column(JSON, nullable=True)
+    effect_type: Mapped[str] = mapped_column(String(32), default="show_and_require", nullable=False)
+    is_observed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    evidence_source: Mapped[str] = mapped_column(String(64), default="dom_attribute", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    snapshot: Mapped["ApplicationFormSnapshotModel"] = relationship(
+        "ApplicationFormSnapshotModel", back_populates="conditions"
+    )
+
+
+class ApplicationFormDependencyEdgeModel(Base):
+    __tablename__ = "application_form_dependency_edges"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    condition_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_conditions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    controlling_field_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    dependent_field_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    edge_label: Mapped[str] = mapped_column(String(128), nullable=False)
+
+
+class ApplicationFormLocatorModel(Base):
+    __tablename__ = "application_form_locators"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    priority_rank: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    locator_strategy: Mapped[str] = mapped_column(String(48), nullable=False)
+    locator_value: Mapped[str] = mapped_column(Text, nullable=False)
+    frame_origin: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    shadow_host_chain_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    observation_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    validation_state: Mapped[str] = mapped_column(String(32), default="valid", nullable=False)
+    match_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_stale: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    stale_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    field: Mapped["ApplicationFormFieldModel"] = relationship("ApplicationFormFieldModel", back_populates="locators")
+
+
+class ApplicationFormVisualEvidenceModel(Base):
+    __tablename__ = "application_form_visual_evidence"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    snapshot_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    screenshot_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    redacted_screenshot_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+    viewport_width: Mapped[int] = mapped_column(Integer, default=1280, nullable=False)
+    viewport_height: Mapped[int] = mapped_column(Integer, default=800, nullable=False)
+    device_pixel_ratio: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    zoom_level: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    scroll_x: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    scroll_y: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    display_scale: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    bounding_box_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    normalized_box_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    visible_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    grounding_confidence: Mapped[str] = mapped_column(String(48), default="visually_supported", nullable=False)
+    is_stale: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    observation_timestamp: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    field: Mapped["ApplicationFormFieldModel"] = relationship(
+        "ApplicationFormFieldModel", back_populates="visual_evidence"
+    )
+
+
+class ApplicationFormStructuralEvidenceModel(Base):
+    __tablename__ = "application_form_structural_evidence"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dom_tag: Mapped[str] = mapped_column(String(32), nullable=False)
+    dom_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    dom_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    aria_role: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    accessible_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    accessible_description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ax_required: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    ax_disabled: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    ax_checked: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    ax_expanded: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    has_contradiction: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    contradiction_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_attributes_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+
+
+    field: Mapped["ApplicationFormFieldModel"] = relationship(
+        "ApplicationFormFieldModel", back_populates="structural_evidence"
+    )
+
+
+class ApplicationFormQuestionClassificationModel(Base):
+    __tablename__ = "application_form_question_classifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    question_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    unit: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    qualifiers_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    experience_context: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    is_boolean_question: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_duration_question: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    reusable_match_eligible: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    ai_assisted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormSensitiveQuestionModel(Base):
+    __tablename__ = "application_form_sensitive_questions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    sensitivity_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    is_voluntary_disclosure: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_legal_attestation: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    auto_fill_blocked: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    requires_explicit_approval: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    legal_notice_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    approval_gate_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    resolution_status: Mapped[str] = mapped_column(String(32), default="unresolved", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormFieldMappingModel(Base):
+    __tablename__ = "application_form_field_mappings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    mapping_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    mapping_confidence: Mapped[str] = mapped_column(String(48), nullable=False)
+    source_system: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    source_record_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    source_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    approved_answer_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    artifact_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    selected_option_label: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    selected_option_value: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    redacted_preview: Mapped[str | None] = mapped_column(Text, nullable=True)
+    value_ref_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    explanation: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    requires_human_review: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    requires_sensitive_approval: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    review_status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    never_filled_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    candidates: Mapped[list["ApplicationFormMappingCandidateModel"]] = relationship(
+        "ApplicationFormMappingCandidateModel", back_populates="mapping", cascade="all, delete-orphan", lazy="selectin"
+    )
+    versions: Mapped[list["ApplicationFormMappingVersionModel"]] = relationship(
+        "ApplicationFormMappingVersionModel", back_populates="mapping", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationFormMappingCandidateModel(Base):
+    __tablename__ = "application_form_mapping_candidates"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    mapping_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_field_mappings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    candidate_source: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_record_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    proposed_value_preview: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence_category: Mapped[str] = mapped_column(String(48), nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    is_ai_suggested: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    ai_validation_passed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_selected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    mapping: Mapped["ApplicationFormFieldMappingModel"] = relationship(
+        "ApplicationFormFieldMappingModel", back_populates="candidates"
+    )
+
+
+class ApplicationFormMappingVersionModel(Base):
+    __tablename__ = "application_form_mapping_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    mapping_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_field_mappings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    mapping_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    changed_by: Mapped[str] = mapped_column(String(64), nullable=False)
+    change_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    mapping: Mapped["ApplicationFormFieldMappingModel"] = relationship(
+        "ApplicationFormFieldMappingModel", back_populates="versions"
+    )
+
+
+class ApplicationFormMappingConflictModel(Base):
+    __tablename__ = "application_form_mapping_conflicts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    conflict_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    conflicting_sources_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    resolution_status: Mapped[str] = mapped_column(String(32), default="unresolved", nullable=False)
+    resolved_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormMissingInformationModel(Base):
+    __tablename__ = "application_form_missing_information"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    field_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_fields.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    requiredness: Mapped[str] = mapped_column(String(48), nullable=False)
+    expected_value_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    target_applicant_section: Mapped[str] = mapped_column(String(64), nullable=False)
+    sensitivity_category: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    review_priority: Mapped[str] = mapped_column(String(32), default="high", nullable=False)
+    suggested_resolution: Mapped[str] = mapped_column(Text, nullable=False)
+    workflow_link_path: Mapped[str] = mapped_column(String(128), default="/recruitment/profile", nullable=False)
+    is_resolved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormReviewRequestModel(Base):
+    __tablename__ = "application_form_review_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    inspection_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_inspections.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    snapshot_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    field_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    mapping_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    review_reason: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(128), nullable=False)
+    details: Mapped[str] = mapped_column(Text, nullable=False)
+    priority: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    reviewer_actor: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormReadinessReportModel(Base):
+    __tablename__ = "application_form_readiness_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    snapshot_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_snapshots.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    inspection_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    readiness_state: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    coverage_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    observed_step_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    unobserved_steps_exist: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    total_observed_fields: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    required_observed_fields: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    mapped_fields_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    missing_fields_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    sensitive_questions_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    conditional_branches_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    unknown_controls_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    locators_valid: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    outstanding_reviews_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    blockers_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    stage33_handoff_contract_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    submission_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    completion_executed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormInspectionTaskModel(Base):
+    __tablename__ = "application_form_inspection_tasks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    inspection_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_inspections.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_type: Mapped[str] = mapped_column(String(64), default="hybrid_form_inspection", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    current_milestone: Mapped[str] = mapped_column(String(64), default="created", nullable=False)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_retries: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormCheckpointModel(Base):
+    __tablename__ = "application_form_checkpoints"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    inspection_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_form_inspections.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    milestone_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    sequence_index: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    state_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    state_payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    is_recoverable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormErrorModel(Base):
+    __tablename__ = "application_form_errors"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    inspection_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    session_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    error_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(48), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    is_recoverable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormAuditEventModel(Base):
+    __tablename__ = "application_form_audit_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    inspection_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    intent_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), default="info", nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationFormIntelligenceSettingsModel(Base):
+    __tablename__ = "application_form_intelligence_settings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default="default")
+    default_inspection_mode: Mapped[str] = mapped_column(String(32), default="hybrid", nullable=False)
+    enable_visual_fallback: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enable_ai_field_classification: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    screenshot_retention_hours: Mapped[int] = mapped_column(Integer, default=48, nullable=False)
+    redact_sensitive_screenshots: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    passive_portal_mode_enforced: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    max_steps_per_fixture_exploration: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+# ---------------------------------------------------------------------------
+# Stage 33: Autonomous Job Application Form Completion Engine (25 Tables)
+# ---------------------------------------------------------------------------
+
+
+class ApplicationCompletionSessionModel(Base):
+    __tablename__ = "application_completion_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    owner_id: Mapped[str] = mapped_column(String(64), default="default_user", nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    applicant_snapshot_version: Mapped[str] = mapped_column(String(64), default="v1", nullable=False)
+    dossier_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_dossiers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    dossier_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    canonical_job_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    canonical_job_version: Mapped[str] = mapped_column(String(64), default="v1", nullable=False)
+    employer_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    employer_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    job_title: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    form_inspection_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("application_form_inspections.id", ondelete="SET NULL"), nullable=True
+    )
+    form_snapshot_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    form_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    portal_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    portal_origin: Mapped[str] = mapped_column(String(512), nullable=False)
+    approved_destination_url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    current_url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), default="v1", nullable=False)
+    authorization_grant_refs_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    browser_session_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    tab_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    active_plan_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    active_plan_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    current_step_key: Mapped[str] = mapped_column(String(128), default="step_1", nullable=False)
+    execution_mode: Mapped[str] = mapped_column(String(32), default="hybrid", nullable=False)
+    state: Mapped[str] = mapped_column(String(48), default="created", nullable=False, index=True)
+    auth_state: Mapped[str] = mapped_column(String(48), default="publicly_accessible", nullable=False)
+    is_fixture_mode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    last_verified_observation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    last_checkpoint_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    fields_filled_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    fields_verified_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    attachments_verified_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    pending_reviews_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    validation_errors_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    submission_boundary_locked: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    submitted_in_stage33: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    submission_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    ready_for_stage34_handoff: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    versions: Mapped[list["ApplicationCompletionSessionVersionModel"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", lazy="selectin"
+    )
+    execution_plans: Mapped[list["ApplicationCompletionExecutionPlanModel"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", lazy="selectin"
+    )
+    field_actions: Mapped[list["ApplicationCompletionFieldActionModel"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", lazy="selectin"
+    )
+    attachments: Mapped[list["ApplicationCompletionDocumentAttachmentModel"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", lazy="selectin"
+    )
+    checkpoints: Mapped[list["ApplicationCompletionCheckpointModel"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ApplicationCompletionSessionVersionModel(Base):
+    __tablename__ = "application_completion_session_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    state: Mapped[str] = mapped_column(String(48), nullable=False)
+    dossier_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    form_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    change_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    session: Mapped["ApplicationCompletionSessionModel"] = relationship(back_populates="versions")
+
+
+class ApplicationCompletionExecutionPlanModel(Base):
+    __tablename__ = "application_completion_execution_plans"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    form_snapshot_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    form_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    plan_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False, unique=True, index=True)
+    total_steps: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="compiled", nullable=False)
+    submission_excluded: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    plan_summary_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    session: Mapped["ApplicationCompletionSessionModel"] = relationship(back_populates="execution_plans")
+    steps: Mapped[list["ApplicationCompletionPlanStepModel"]] = relationship(
+        back_populates="plan", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ApplicationCompletionPlanStepModel(Base):
+    __tablename__ = "application_completion_plan_steps"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    plan_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_execution_plans.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    session_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    step_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    step_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    field_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    action_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    capability_id: Mapped[str] = mapped_column(String(96), nullable=False)
+    expected_control_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    required_input_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    preferred_method: Mapped[str] = mapped_column(String(48), nullable=False)
+    fallback_method: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    side_effect_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    preconditions_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    postconditions_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    retry_policy_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    verification_method: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    plan: Mapped["ApplicationCompletionExecutionPlanModel"] = relationship(back_populates="steps")
+
+
+class ApplicationCompletionFieldActionModel(Base):
+    __tablename__ = "application_completion_field_actions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    plan_step_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    form_step_key: Mapped[str] = mapped_column(String(128), default="step_1", nullable=False)
+    field_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    field_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    field_label: Mapped[str] = mapped_column(String(512), nullable=False)
+    control_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    semantic_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    capability_id: Mapped[str] = mapped_column(String(96), nullable=False)
+    value_source_system: Mapped[str] = mapped_column(String(64), nullable=False)
+    value_source_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    data_classification: Mapped[str] = mapped_column(String(48), default="applicant_factual", nullable=False)
+    redacted_value_preview: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    value_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    locator_candidates_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    selected_locator: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    execution_method: Mapped[str] = mapped_column(String(48), default="dom_structural", nullable=False)
+    side_effect_type: Mapped[str] = mapped_column(String(48), default="browser_local_input", nullable=False)
+    authorization_grant_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    verification_state: Mapped[str] = mapped_column(String(48), default="unknown", nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    requires_review: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    review_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    session: Mapped["ApplicationCompletionSessionModel"] = relationship(back_populates="field_actions")
+    attempts: Mapped[list["ApplicationCompletionFieldAttemptModel"]] = relationship(
+        back_populates="field_action", cascade="all, delete-orphan", lazy="selectin"
+    )
+    verifications: Mapped[list["ApplicationCompletionFieldVerificationModel"]] = relationship(
+        back_populates="field_action", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ApplicationCompletionFieldAttemptModel(Base):
+    __tablename__ = "application_completion_field_attempts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_action_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_field_actions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    session_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    attempt_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    execution_method: Mapped[str] = mapped_column(String(48), nullable=False)
+    locator_used: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    duration_ms: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    error_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    field_action: Mapped["ApplicationCompletionFieldActionModel"] = relationship(back_populates="attempts")
+
+
+class ApplicationCompletionFieldVerificationModel(Base):
+    __tablename__ = "application_completion_field_verifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    field_action_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_field_actions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    session_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    verification_method: Mapped[str] = mapped_column(String(64), nullable=False)
+    verification_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    expected_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    observed_redacted_preview: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    still_attached: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    visible_errors_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    screenshot_ref: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    verified_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    field_action: Mapped["ApplicationCompletionFieldActionModel"] = relationship(back_populates="verifications")
+
+
+class ApplicationCompletionSelectionActionModel(Base):
+    __tablename__ = "application_completion_selection_actions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    field_action_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    control_kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    available_options_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    selected_option_label: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    selected_option_value: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    verified_selected_value: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    triggers_autosave: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionTextAnswerModel(Base):
+    __tablename__ = "application_completion_text_answers"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    field_action_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    approved_answer_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    answer_version: Mapped[str] = mapped_column(String(32), default="v1", nullable=False)
+    max_length_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    entered_char_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    truncated_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    readback_matched: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    source_evidence_refs_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionDocumentAttachmentModel(Base):
+    __tablename__ = "application_completion_document_attachments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    field_action_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    field_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    document_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    artifact_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    artifact_version: Mapped[str] = mapped_column(String(32), default="v1", nullable=False)
+    filename: Mapped[str] = mapped_column(String(256), nullable=False)
+    file_format: Mapped[str] = mapped_column(String(16), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(96), default="application/pdf", nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    expected_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    actual_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    upload_status: Mapped[str] = mapped_column(String(48), default="pending", nullable=False, index=True)
+    authorization_grant_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    session: Mapped["ApplicationCompletionSessionModel"] = relationship(back_populates="attachments")
+    verifications: Mapped[list["ApplicationCompletionAttachmentVerificationModel"]] = relationship(
+        back_populates="attachment", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ApplicationCompletionAttachmentVerificationModel(Base):
+    __tablename__ = "application_completion_attachment_verifications"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    attachment_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_document_attachments.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    session_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    upload_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    observed_filename: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    portal_confirmation_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    portal_token_or_ref: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    visible_errors_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    screenshot_ref: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    verified_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    attachment: Mapped["ApplicationCompletionDocumentAttachmentModel"] = relationship(back_populates="verifications")
+
+
+class ApplicationCompletionConditionalBranchModel(Base):
+    __tablename__ = "application_completion_conditional_branches"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    trigger_field_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    trigger_question: Mapped[str] = mapped_column(String(512), nullable=False)
+    approved_trigger_value: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    previous_snapshot_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    new_snapshot_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    revealed_field_ids_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    sensitive_reevaluation_triggered: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="observed", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionNavigationActionModel(Base):
+    __tablename__ = "application_completion_navigation_actions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    from_step_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    to_step_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    control_label: Mapped[str] = mapped_column(String(256), nullable=False)
+    locator_used: Mapped[str] = mapped_column(String(512), nullable=False)
+    side_effect_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    is_submission_boundary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_ambiguous_boundary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    blocked_by_guard: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    authorization_grant_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionValidationResultModel(Base):
+    __tablename__ = "application_completion_validation_results"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    step_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    field_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    error_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    raw_error_message: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(String(48), default="dom_validation", nullable=False)
+    is_correctable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    correction_attempted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_resolved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionReviewRequestModel(Base):
+    __tablename__ = "application_completion_review_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    field_action_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    field_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    review_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    details: Mapped[str] = mapped_column(Text, nullable=False)
+    priority: Mapped[str] = mapped_column(String(16), default="high", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    requested_value_preview: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    resolved_value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewer_actor: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionSensitiveApprovalModel(Base):
+    __tablename__ = "application_completion_sensitive_approvals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    field_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    sensitivity_category: Mapped[str] = mapped_column(String(64), nullable=False)
+    statement_text: Mapped[str] = mapped_column(Text, nullable=False)
+    statement_version_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    requested_action_value: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    authorization_scope_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    decision: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    decided_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionSideEffectModel(Base):
+    __tablename__ = "application_completion_side_effects"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    form_step_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    field_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    action_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    side_effect_classification: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    authorization_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    input_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(32), default="attempted", nullable=False, index=True)
+    verification_evidence: Mapped[str | None] = mapped_column(Text, nullable=True)
+    retry_state: Mapped[str] = mapped_column(String(32), default="none", nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class ApplicationCompletionCheckpointModel(Base):
+    __tablename__ = "application_completion_checkpoints"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    milestone_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    sequence_index: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    plan_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    current_step_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    form_schema_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    completed_action_ids_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    field_verifications_json: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
+    attachment_states_json: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
+    outstanding_reviews_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    side_effect_refs_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    authorization_snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    state_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    session: Mapped["ApplicationCompletionSessionModel"] = relationship(back_populates="checkpoints")
+
+
+class ApplicationCompletionRecoveryEventModel(Base):
+    __tablename__ = "application_completion_recovery_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    checkpoint_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    failure_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    reconciliation_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    reconciled_unknown_outcomes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    resumed_from_step: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionPreSubmissionReportModel(Base):
+    __tablename__ = "application_completion_pre_submission_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    dossier_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    form_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    current_portal_url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    current_step_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    readiness_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    fields_verified_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    fields_incomplete_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    uploads_verified_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    uploads_incomplete_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    validation_errors_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    outstanding_reviews_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    unknown_outcomes_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    submission_boundary_locked: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    submission_executed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    handoff_contract_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    checks: Mapped[list["ApplicationCompletionPreSubmissionCheckModel"]] = relationship(
+        back_populates="report", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ApplicationCompletionPreSubmissionCheckModel(Base):
+    __tablename__ = "application_completion_pre_submission_checks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    report_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_completion_pre_submission_reports.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    check_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    check_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), default="blocking", nullable=False)
+    evidence_summary: Mapped[str] = mapped_column(Text, nullable=False)
+
+    report: Mapped["ApplicationCompletionPreSubmissionReportModel"] = relationship(back_populates="checks")
+
+
+class ApplicationCompletionWorkerLeaseModel(Base):
+    __tablename__ = "application_completion_worker_leases"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    intent_id: Mapped[str] = mapped_column(String(36), nullable=False, unique=True, index=True)
+    session_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    owner_agent_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    browser_session_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    acquired_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class ApplicationCompletionErrorModel(Base):
+    __tablename__ = "application_completion_errors"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    error_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(48), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    is_recoverable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionAuditEventModel(Base):
+    __tablename__ = "application_completion_audit_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    session_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    intent_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), default="info", nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationCompletionSettingsModel(Base):
+    __tablename__ = "application_completion_settings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default="default")
+    prefer_deterministic_dom: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    enable_visual_fallback: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    max_concurrent_completions: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    capture_verification_screenshots: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    redact_sensitive_values: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    allow_authorized_autosave: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    strict_submission_boundary_locked: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+
 
 
 

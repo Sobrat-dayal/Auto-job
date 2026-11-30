@@ -31,6 +31,8 @@ from app.api.v1.endpoints.job_intelligence import router as job_intelligence_rou
 from app.api.v1.endpoints.job_matching import router as job_matching_router
 from app.api.v1.endpoints.job_monitoring import router as job_monitoring_router
 from app.api.v1.endpoints.application_preparation import router as application_preparation_router
+from app.api.v1.endpoints.application_forms import router as application_forms_router
+from app.api.v1.endpoints.application_completion import router as application_completion_router
 from app.api.v1.endpoints.security import router as security_router
 from app.api.v1.endpoints.settings import router as settings_router
 from app.api.v1.endpoints.storage import router as storage_router
@@ -82,3 +84,5 @@ api_v1_router.include_router(job_intelligence_router)
 api_v1_router.include_router(job_matching_router)
 api_v1_router.include_router(job_monitoring_router)
 api_v1_router.include_router(application_preparation_router)
+api_v1_router.include_router(application_forms_router)
+api_v1_router.include_router(application_completion_router)

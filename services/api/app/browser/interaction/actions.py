@@ -2,9 +2,11 @@
 
 import logging
 import time
-from uuid import uuid4
 from typing import Any
-from playwright.async_api import Page, TimeoutError as PlaywrightTimeoutError
+from uuid import uuid4
+
+from playwright.async_api import Page
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from app.browser.contracts import (
     BrowserActionRequest,
@@ -121,6 +123,24 @@ class ActionExecutor:
                 result_data = {
                     "direction": direction,
                     "amount": amount,
+                }
+
+            elif req.action_type == BrowserActionType.SET_INPUT_FILES:
+                if not req.target_locator:
+                    raise ValueError("Set input files action requires 'target_locator'.")
+                file_paths = req.parameters.get("files") or req.parameters.get("file_path")
+                if not file_paths:
+                    raise ValueError("Set input files action requires 'files' or 'file_path' in parameters.")
+                if isinstance(file_paths, str):
+                    file_paths = [file_paths]
+                loc = LocatorResolver.resolve(page, req.target_locator)
+                await loc.set_input_files(file_paths, timeout=timeout)
+                attached_names = await loc.evaluate(
+                    "(el) => el.files ? Array.from(el.files).map(f => ({name: f.name, size: f.size})) : []"
+                )
+                result_data = {
+                    "target_locator": req.target_locator,
+                    "attached_files": attached_names,
                 }
 
             elif req.action_type == BrowserActionType.EVALUATE:

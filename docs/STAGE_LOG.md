@@ -2458,3 +2458,97 @@ Stage 25 establishes AUTONOM's authoritative **Career Preferences, Job Eligibili
 - **Stage 32 is NOT started.**
 - **HALT. Do NOT start Stage 32 until explicitly instructed by the user.**
 
+---
+
+## Stage 32: Intelligent Job Application Form Understanding, Hybrid DOM and Vision Inspection, Dynamic Field Recognition, Multi-Step Application Analysis, Conditional Form Logic, ATS Portal Detection, Applicant Information Mapping, and Safe Form Execution Contracts
+
+- **Status**: Completed & Verified
+- **Scope & Implementation**:
+  1. **Phase 7 Continuity**: Second stage of Phase 7 (Autonomous Job Application Execution), converting Stage 31 application intents and dossiers into validated, source-backed form schemas and Stage 33 handoff contracts with zero live portal mutations.
+  2. **Database Schema (32 ORM Tables)**:
+     - Added `ApplicationPortalModel`, `ApplicationPortalVersionModel`, `ApplicationFormSessionModel`, `ApplicationFormInspectionModel`, `ApplicationFormSnapshotModel`, `ApplicationFormVersionModel`, `ApplicationFormStepModel`, `ApplicationFormStepRelationshipModel`, `ApplicationFormFieldModel`, `ApplicationFormFieldVersionModel`, `ApplicationFormFieldLabelModel`, `ApplicationFormFieldOptionModel`, `ApplicationFormValidationRuleModel`, `ApplicationFormConditionModel`, `ApplicationFormDependencyEdgeModel`, `ApplicationFormLocatorModel`, `ApplicationFormVisualEvidenceModel`, `ApplicationFormStructuralEvidenceModel`, `ApplicationFormQuestionClassificationModel`, `ApplicationFormSensitiveQuestionModel`, `ApplicationFormFieldMappingModel`, `ApplicationFormMappingCandidateModel`, `ApplicationFormMappingVersionModel`, `ApplicationFormMappingConflictModel`, `ApplicationFormMissingInformationModel`, `ApplicationFormReviewRequestModel`, `ApplicationFormReadinessReportModel`, `ApplicationFormInspectionTaskModel`, `ApplicationFormCheckpointModel`, `ApplicationFormErrorModel`, `ApplicationFormAuditEventModel`, and `ApplicationFormIntelligenceSettingsModel` in `services/api/app/db/models.py`.
+  3. **ATS Portal Registry & Authorization (`portals/`)**:
+     - `PortalRegistry`: Seeds `greenhouse`, `lever`, `ashby`, `workday`, `icims`, `smartrecruiters`, and `generic_html` with honest `PortalSupportCategory` classifications.
+     - `FormAuthorizationGate`: Enforces Stage 14 `EmergencyStopController`, cross-profile intent ownership, Stage 25 hard policies, and Stage 14 `AuthorizationEngine` (`PermissionCategory.READ`).
+  4. **Security & Non-Bypass Guards (`security/` & `sessions/`)**:
+     - `OriginSecurityValidator`: Blocks SSRF (`169.254.169.254`), localhost/loopback, RFC1918 subnets, unsafe schemes, and cross-origin hijack redirects in live inspection modes.
+     - `SideEffectGuard`: Blocks submit actions (`SubmissionProhibitedError`), consent/certification actions (`CONSENT_ACTION`), uploads, and live Workday autosave (`POSSIBLE_AUTOSAVE`).
+     - `PromptInjectionDefense` & `RedactionUtility`: Quarantines untrusted portal text injections to audit events and masks restricted PII previews.
+     - `FormBrowserSessionManager`: Integrates Stage 16 `BrowserService` and detects login, MFA, CAPTCHA/Turnstile, and HTTP 403 walls without bypass (`total_fields_count = 0`).
+  5. **Hybrid DOM, Accessibility & Visual Observation (`observation/`)**:
+     - `DOMFormInspector`: Extracts native/ARIA inputs, open Shadow DOM, same-origin iframes, validation attributes, and declarative conditions while honestly surfacing Closed Shadow DOM and cross-origin iframe limitations.
+     - `AccessibilityFormInspector` & `VisualFormInspector`: Extracts ARIA roles/states and captures Playwright viewport screenshots + OCR fallback while invalidating stale visual pixel coordinates across viewport/DPI shifts (`1280px -> 375px`).
+     - `HybridObservationReconciler`: Aggregates radio groups (`RADIO_GROUP`), pairs DOM + AX + OCR evidence, and scores agreement/conflict.
+  6. **Field Schema, Locators & Semantic Analysis (`fields/` & `questions/`)**:
+     - `FieldClassifierEngine` & `FieldLocatorEngine`: Resolves priority label cascades, `ControlType`, `FieldRequiredness`, multi-strategy Playwright locators (`DATA_TESTID` -> `DOM_ID` -> `ARIA_ROLE_NAME` -> `CSS_PATH`), and live `VALID` / `STALE` / `AMBIGUOUS` locator states.
+     - `QuestionSemanticAnalyzer` & `SensitiveQuestionGuard`: Separates paid professional employment from academic coursework/projects; flags EEO demographics, disability, veteran, work authorization, visa sponsorship, and legal attestations (`auto_fill_blocked = True`).
+  7. **Dynamic Logic, Multi-Step Modeling & Versioning (`dynamic/`)**:
+     - `ConditionalLogicAnalyzer` & `MultiStepFormModeler`: Builds typed condition graphs, enforces mandatory passive honesty on unobserved later steps (`ADDITIONAL_STEPS_UNKNOWN`, `READY_FOR_PARTIAL_COMPLETION`), and supports sandboxed multi-step fixture traversal without submission.
+     - `FormVersionManager`: Computes deterministic structural SHA-256 fingerprints and persists `ApplicationFormVersionModel` diffs.
+  8. **Grounded Mapping, AI Contract Validation & Stage 33 Readiness (`mapping/`, `readiness/`, `recovery/`)**:
+     - `ApplicantFieldMapper`: Enforces city-only data minimization, validated degree option equivalence (`Bachelor of Technology` -> `Bachelor's Degree`), approved local resume/cover letter SHA-256 binding (`future_upload_prohibited_in_stage32 = True`), graduation date conflict detection, and human review versioning (`review_mapping`).
+     - `AIFormOutputValidator`: Rejects fabricated mapping keys or mismatched field IDs (`AIOutputValidationError`).
+     - `FormReadinessEvaluator` & `FormRecoveryManager`: Emits `Stage33HandoffContract` (`submission_confirmed = False`, `completion_executed = False`), 6-milestone durable checkpoints, crash recovery, and cooperative cancellation.
+  9. **Multi-Agent Integration & FastAPI Surface**:
+     - 16 `application.form.*` capabilities registered in `CapabilityRegistry`, `application_agent`, `pol_system_read_baseline`, and `PlanningAgent`.
+     - 32 authenticated REST endpoints under `/api/v1/application-forms/*` (zero submit endpoints).
+  10. **Desktop UI & Shared TypeScript Contracts**:
+      - `@autonom/shared-types` definitions in `packages/shared-types/src/form_intelligence.ts` and `api-client.ts` methods.
+      - 6-tab `FormIntelligenceWorkspace` mounted at `/recruitment/form-intelligence` (`jobs-form-intelligence`) with explicit `Forms Filled: 0 (Prohibited)` and `Submissions: 0 (Stage 34 Boundary)` safety indicators.
+
+### 2. Verification & Test Evidence
+- **Stage 32 Backend Pytest Suite (`services/api/tests/`)**:
+  - 7 test suites (`test_form_portals_and_security.py`, `test_form_dom_and_accessibility.py`, `test_form_visual_and_hybrid.py`, `test_form_dynamic_and_multistep.py`, `test_form_mapping_and_readiness.py`, `test_form_recovery_and_agents.py`, `test_api_application_forms.py`): **21 passed in 36.59s**.
+- **Cross-Stage Backend Regressions (`pytest`)**:
+  - Stage 13, Stage 16, and Stage 31 regression suites: **27 passed in 45.03s**.
+- **Desktop Frontend Verification**:
+  - Full Vitest suite: **49 test files, 214 tests passed** (`33.86s`), including `FormIntelligenceWorkspace.test.tsx` (4 passed).
+  - TypeScript & Vite build: `tsc --noEmit` (**0 errors**) + `vite build` (**2537 modules transformed, built in 12.35s**).
+- **Rust / Tauri Desktop Shell**:
+  - `cargo check` clean + `cargo test`: **6 passed, 0 failed**.
+
+### 3. Stage 32 Sign-off & Scope Boundary
+- **Stage 32 is 100% complete, fully tested, and verified.**
+- **Scope boundary strictly enforced: Zero live field fills (`forms_filled_count = 0`), zero file uploads, zero consent activations, and zero external application submissions (`submission_confirmed = False`, `completion_executed = False`).**
+- **Stage 33 is NOT started.**
+- **HALT. Do NOT start Stage 33 until explicitly instructed by the user.**
+
+---
+
+## Stage 33: Autonomous Job Application Form Completion, Hybrid DOM and Visual Interaction, Dynamic Field Filling, Approved Resume and Document Uploads, Screening Question Resolution, Sensitive Approval Enforcement, Multi-Step Form Execution, Pre-Submission Verification, and Safe Recovery
+
+- **Status**: Completed & Verified
+- **Scope & Implementation**:
+  1. **Phase 7 Execution Engine**: Third stage of Phase 7 (Autonomous Job Application Execution), converting Stage 31 intents/dossiers and Stage 32 snapshots/mappings into verified form completions, selections, approved uploads, intermediate step navigation, and pre-submission Stage 34 handoffs while prohibiting final submission.
+  2. **Database Schema (25 Normalized SQLite ORM Tables)**:
+     - Added `ApplicationCompletionSessionModel`, `ApplicationCompletionSessionVersionModel`, `ApplicationCompletionExecutionPlanModel`, `ApplicationCompletionPlanStepModel`, `ApplicationCompletionFieldActionModel`, `ApplicationCompletionFieldAttemptModel`, `ApplicationCompletionFieldVerificationModel`, `ApplicationCompletionSelectionActionModel`, `ApplicationCompletionTextAnswerModel`, `ApplicationCompletionDocumentAttachmentModel`, `ApplicationCompletionAttachmentVerificationModel`, `ApplicationCompletionConditionalBranchModel`, `ApplicationCompletionNavigationActionModel`, `ApplicationCompletionValidationResultModel`, `ApplicationCompletionReviewRequestModel`, `ApplicationCompletionSensitiveApprovalModel`, `ApplicationCompletionSideEffectModel`, `ApplicationCompletionCheckpointModel`, `ApplicationCompletionRecoveryEventModel`, `ApplicationCompletionPreSubmissionReportModel`, `ApplicationCompletionPreSubmissionCheckModel`, `ApplicationCompletionWorkerLeaseModel`, `ApplicationCompletionErrorModel`, `ApplicationCompletionAuditEventModel`, and `ApplicationCompletionSettingsModel` in `services/api/app/db/models.py`.
+  3. **Browser Extension & Events (`app/browser/`, `app/events/`)**:
+     - Added `BrowserActionType.SET_INPUT_FILES` with Playwright `loc.set_input_files` execution and DOM verification (`el.files`), plus Stage 33 `APPLICATION_COMPLETION_*` event types.
+  4. **Core Completion Package (`services/api/app/recruitment/applications/completion/`)**:
+     - **Sessions & Isolation**: `ApplicationCompletionSessionRegistry` (23-state machine with zero `Submitted` state) and `CompletionOwnershipManager` (cross-profile isolation + exclusive per-intent `ApplicationCompletionWorkerLeaseModel` leases).
+     - **Preflight & Authorization**: `CompletionDossierResolver`, `CompletionFormSchemaResolver`, `CompletionOriginValidator`, and `CompletionAuthorizationGate` enforcing Stage 14 Emergency Stop, dynamic Stage 25 policy checks, strict separation between ordinary fill grants (`application.form.fill.*` / `application.form.select.*`), file attachment grants (`application.form.attach.*`), remote autosave (`application.form.save_draft`), and scoped `ApplicationCompletionSensitiveApprovalModel` checks for work authorization, sponsorship, demographics, and legal attestations.
+     - **Planning & Side Effects**: `CompletionSideEffectClassifier` (11 side-effect classes) and `ExecutionPlanCompiler` (excluding all `SUBMISSION_CONTROL` / `FINAL_SUBMISSION` actions).
+     - **Hybrid Execution & Value Integrity**: `HybridFormExecutor` (Playwright structural DOM -> accessibility -> fresh-viewport Visual Fallback rejecting stale viewport coordinates), `CompletionFieldValueResolver` (city-only minimization, verified degree equivalence, enrolled-student preservation, zero paid-experience inflation, shorter approved variant enforcement without blind truncation), and `MultiStepNavigationController` (intermediate navigation with ambiguous `"Continue"` and auth/challenge wall pausing).
+     - **Attachments, Dynamic Revalidation & Verification**: `DocumentAttachmentManager` (SHA-256 + `accept` checks without spoofing + `OUTCOME_UNKNOWN` duplicate prevention), `DynamicFormReinspector` (pre-fill drift reconstruction & conditional branch reveal Stage 32 reinspection), `FieldVerificationEngine` (DOM/normalized phone/URL readback & visible validation error scanning), and `PreSubmissionVerificationEngine` (20-check checklist & `Stage34HandoffContract` enforcing `submitted_in_stage33 = False`).
+  5. **Multi-Agent Capabilities & FastAPI REST Surface**:
+     - Registered 18 `application.completion.*` capabilities in `CapabilityRegistry`, `PlanningAgent`, `application_agent`, `CAPABILITY_RISK_MAP`, and `pol_system_read_baseline`.
+     - Exposed 31 authenticated endpoints under `/api/v1/application-completion/*` (zero submit endpoints verified via OpenAPI).
+  6. **Desktop UI & Shared Contracts (`apps/desktop`, `@autonom/shared-types`)**:
+     - Added `packages/shared-types/src/application_completion.ts`, 23 typed `apiClient` methods, `ApplicationCompletionWorkspace` (6 tabs mounted at `/recruitment/application-completion`), Dashboard quick action, and `AgentsWorkspace` capability metadata.
+
+### 2. Verification & Test Evidence
+- **Stage 33 Backend Pytest Suites (`services/api/tests/`)**:
+  - `test_completion_basic_and_selections.py`, `test_completion_sensitive_and_guards.py`, `test_completion_attachments.py`, `test_completion_dynamic_and_visual.py`, `test_completion_reliability_and_agents.py`, `test_api_application_completion.py`: **17 passed in 58.29s** (Ruff checks across Stage 33 code & tests: **All checks passed**).
+- **Cross-Stage Backend Regressions (`pytest`)**:
+  - Stage 02/13/16/31/32 suites (`test_specialist_agents.py`, `test_browser_dom.py`, `test_migrations.py`, `test_application_*`, `test_form_*`, `test_api_application_forms.py`): **38 passed in 51.13s**.
+- **Desktop Frontend Verification**:
+  - `tsc --noEmit`: **0 errors**; `vitest run --run`: **50 test files passed (217 tests)** including `ApplicationCompletionWorkspace.test.tsx` (3 passed); `vite build` succeeded cleanly.
+- **Rust / Tauri Shell (`apps/desktop/src-tauri`)**:
+  - `cargo check` clean + `cargo test`: **6 passed, 0 failed**.
+
+### 3. Stage 33 Sign-off & Scope Boundary
+- **Stage 33 is 100% complete, fully tested, and verified.**
+- **Scope boundary strictly enforced: Zero application submissions executed (`submitted_in_stage33 = False`, `submission_confirmed = False`, `submission_boundary_locked = True`).**
+- **Stage 34 is NOT started.**
+- **HALT. Do NOT start Stage 34 until explicitly instructed by the user.**
+

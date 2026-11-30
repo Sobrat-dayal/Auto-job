@@ -206,3 +206,19 @@ The Stage 08 Command Center implements an executive supervision layer connecting
 2. **Client-Side Deduplication & Query Cache Reconciliation**: `useLiveEventStream` maintains an LRU-style set of event IDs to eliminate duplicate messages, triggering selective invalidation of TanStack Query keys (`['dashboard-overview']`, `['dashboard-tasks']`) for instantaneous updates without polling loops.
 3. **Data Integrity & Zero-Fake Data Enforcement**: Real counts derive from SQLite tables (`tasks`, `job_listings`, `applications`). Capabilities awaiting subsequent roadmap stages (Stage 12 Swarm, Stage 14 Approvals, Stage 26 Job Discovery, Stage 30 Resume Tailoring, Stage 31 Submissions) are strictly rendered with honest zeros and roadmap attribution badges.
 4. **Cooperative Task Control**: The Command Center enables direct cooperative task cancellation, parameter inspection, and state transition ledger examination without terminating worker threads.
+
+---
+
+## 6. Application Form Understanding Architecture (Stage 32)
+
+Stage 32 extends Phase 7 ([PHASE_7_EXECUTION_CONTRACTS.md](file:///e:/proooo/AUTO%20JOB/docs/PHASE_7_EXECUTION_CONTRACTS.md)) with the read-only **Application Form Intelligence Engine** ([APPLICATION_FORM_INTELLIGENCE_ARCHITECTURE.md](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FORM_INTELLIGENCE_ARCHITECTURE.md)):
+- Reuses Stage 16 Playwright DOM inspection, ARIA accessibility node extraction, and Stage 18/19 viewport screenshot + OCR grounding under strict Stage 14 authorization and Stage 25 policy enforcement.
+- Stores 32 normalized SQLite tables covering ATS portals, structural snapshots/versions, conditions, steps, multi-strategy locators, question sensitivity guards, verified Stage 31 dossier mappings, and Stage 33 handoff contracts (`submission_confirmed = False`, `completion_executed = False`).
+
+---
+
+## 7. Application Form Completion Architecture (Stage 33)
+
+Stage 33 extends Phase 7 ([PHASE_7_EXECUTION_CONTRACTS.md](file:///e:/proooo/AUTO%20JOB/docs/PHASE_7_EXECUTION_CONTRACTS.md)) with the **Autonomous Job Application Form Completion Engine** ([APPLICATION_FORM_COMPLETION_ARCHITECTURE.md](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FORM_COMPLETION_ARCHITECTURE.md)):
+- Binds immutable Stage 31 intents/dossiers and Stage 32 form snapshots, performing pre-fill live DOM/locator drift revalidation before filling approved data, selections, screening answers, and verified attachments under granular Stage 14 grants and Stage 25 policy checks.
+- Stores 25 normalized SQLite tables covering completion sessions, plans, verified readback evidence, attachment integrity & `OUTCOME_UNKNOWN` reconciliation ledgers, conditional reveals, intermediate navigation logs, 8-milestone checkpoints, and 20-check `Stage34HandoffContract` reports (`submitted_in_stage33 = False`, `submission_boundary_locked = True`).
