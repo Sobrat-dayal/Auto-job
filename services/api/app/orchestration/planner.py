@@ -150,6 +150,57 @@ class PlanningAgent:
         """High-fidelity deterministic decomposition tailored to multi-agent specialist workflows."""
         goal_lower = goal.lower()
 
+        # 0000. Stage 35 Application Tracking, Pipeline Sync, Follow-Up & Analytics Workflow
+        if (
+            "track applications" in goal_lower
+            or "application tracking" in goal_lower
+            or ("pipeline" in goal_lower and "analytics" in goal_lower)
+            or ("sync" in goal_lower and "tracking" in goal_lower)
+        ):
+            return [
+                WorkflowStepDefinition(
+                    step_id="step_sync_stage34_submissions",
+                    title="Sync Stage 34 Submissions & Uncertainty",
+                    description="Idempotently ingest confirmed and uncertain submission handoffs into tracking.",
+                    capability_id="recruitment.tracking.sync_submissions",
+                    dependencies=[],
+                    input_bindings={"applicant_profile_id": "{{input.applicant_profile_id}}"},
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_check_portal_statuses",
+                    title="Observe Portal Application Statuses (Read-Only)",
+                    description="Check authorized portal endpoints for updates while respecting auth/MFA/CAPTCHA/429 limits.",
+                    capability_id="recruitment.tracking.check_portal_status",
+                    dependencies=["step_sync_stage34_submissions"],
+                    input_bindings={
+                        "applicant_profile_id": "{{input.applicant_profile_id}}",
+                        "tracking_record_ids": "{{input.tracking_record_ids}}",
+                        "raw_portal_payloads": "{{input.raw_portal_payloads}}",
+                        "dry_run": "{{input.dry_run}}",
+                    },
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_scan_duplicates",
+                    title="Scan Duplicate Application Records",
+                    description="Detect duplicate or alias tracking records across Stage 27 and receipts.",
+                    capability_id="recruitment.tracking.scan_duplicates",
+                    dependencies=["step_sync_stage34_submissions"],
+                    input_bindings={"applicant_profile_id": "{{input.applicant_profile_id}}"},
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_refresh_attention_and_analytics",
+                    title="Compute Pipeline Funnel & Attention Queue",
+                    description="Refresh Needs-Attention items and compute logical-grain conversion metrics.",
+                    capability_id="recruitment.tracking.get_analytics",
+                    dependencies=["step_check_portal_statuses", "step_scan_duplicates"],
+                    input_bindings={"applicant_profile_id": "{{input.applicant_profile_id}}"},
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+            ]
+
         # 000. Stage 34 Authorized Controlled Job Application Submission Workflow
         if (
             "submit application" in goal_lower

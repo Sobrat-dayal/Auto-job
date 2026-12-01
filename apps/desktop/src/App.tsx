@@ -61,6 +61,9 @@ const ApplicationCompletionWorkspace = React.lazy(
 const ApplicationSubmissionWorkspace = React.lazy(
   () => import('@/features/recruitment/application-submission/ApplicationSubmissionWorkspace').then((m) => ({ default: m.ApplicationSubmissionWorkspace }))
 );
+const ApplicationTrackingWorkspace = React.lazy(
+  () => import('@/features/recruitment/application-tracking/ApplicationTrackingWorkspace').then((m) => ({ default: m.ApplicationTrackingWorkspace }))
+);
 const ComputerWorkspace = React.lazy(() => import('@/features/computer/ComputerWorkspace'));
 const CommunicationsWorkspace = React.lazy(
   () => import('@/features/communications/CommunicationsWorkspace')
@@ -156,6 +159,14 @@ export const AppContent: React.FC = () => {
 
               <Route path="/recruitment/application-submission" element={<ApplicationSubmissionWorkspace />} />
               <Route path="/recruitment/application-submission/*" element={<ApplicationSubmissionWorkspace />} />
+
+              <Route path="/recruitment/application-tracking" element={<ApplicationTrackingWorkspace />} />
+              <Route path="/recruitment/application-tracking/*" element={<ApplicationTrackingWorkspace />} />
+              <Route path="/recruitment/pipeline" element={<ApplicationTrackingWorkspace />} />
+              <Route path="/recruitment/submitted" element={<ApplicationTrackingWorkspace />} />
+              <Route path="/recruitment/history" element={<ApplicationTrackingWorkspace />} />
+              <Route path="/recruitment/analytics" element={<ApplicationTrackingWorkspace />} />
+              <Route path="/applications" element={<ApplicationTrackingWorkspace />} />
 
               <Route path="/recruitment" element={<RecruitmentWorkspace />} />
               <Route path="/recruitment/*" element={<RecruitmentWorkspace />} />

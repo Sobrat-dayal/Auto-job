@@ -459,6 +459,16 @@ Authenticated HTTP endpoints under `/api/v1/agents/`:
 | `PATCH` | `/api/v1/agents/{id}/configuration`  | Dynamically updates agent configuration (is_active, temperature, token limits, timeouts) at runtime.      |
 | `POST`  | `/api/v1/agents/{id}/test`           | Executes a non-destructive diagnostic check on the agent, testing manifest, capabilities, and readiness. |
 
+---
+
+## 10. Stage 35 Application Tracking & Recruitment Analytics Endpoints (`/api/v1/application-tracking/*`)
+
+45 authenticated paths implemented in [application_tracking.py](file:///e:/proooo/AUTO%20JOB/services/api/app/api/v1/endpoints/application_tracking.py) (see [APPLICATION_TRACKING_API.md](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_TRACKING_API.md)):
+- Overview & Records (`GET /overview`, `GET/POST /records`, `GET /records/{id}`, `PATCH /records/{id}/status`, `POST /records/sync-stage34`, `POST /records/{id}/corrections`, `POST /records/{id}/resolve-conflict`, `POST /records/{id}/rebuild-projection`)
+- Portals & Downstream Boundary Contracts (`POST /portals/check`, `POST /integrations/stage36-email-intake`, `GET /records/{id}/downstream-contracts`)
+- Lifecycle & Operations (`POST /records/{id}/responses|assessments|interviews|offers|withdraw|notes|tags|follow-up|reminders`, `POST /imports/preview`, `POST /imports/{batch_id}/confirm`, `POST /duplicates/scan`, `POST /duplicates/{rel_id}/resolve`, `POST /canonical-jobs/merge-sync|split-sync|posting-status-sync`)
+- Analytics, Settings & Recovery (`GET /analytics/funnel|cohorts|dimension/{dimension}|agent-productivity|aging|export`, `GET/PUT /settings`, `GET /diagnostics`, `POST /recover`)
+
 
 ---
 
@@ -527,4 +537,14 @@ Authenticated HTTP endpoints under `/api/v1/agents/`:
 | `GET`   | `/api/v1/agents/{id}/configuration`  | Returns persistent configuration overrides from SQLite `agent_configurations`.                            |
 | `PATCH` | `/api/v1/agents/{id}/configuration`  | Dynamically updates agent configuration (is_active, temperature, token limits, timeouts) at runtime.      |
 | `POST`  | `/api/v1/agents/{id}/test`           | Executes a non-destructive diagnostic check on the agent, testing manifest, capabilities, and readiness. |
+
+---
+
+## 10. Stage 35 Application Tracking & Recruitment Analytics Endpoints (`/api/v1/application-tracking/*`)
+
+45 authenticated paths implemented in [application_tracking.py](file:///e:/proooo/AUTO%20JOB/services/api/app/api/v1/endpoints/application_tracking.py) (see [APPLICATION_TRACKING_API.md](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_TRACKING_API.md)):
+- Overview & Records (`GET /overview`, `GET/POST /records`, `GET /records/{id}`, `PATCH /records/{id}/status`, `POST /records/sync-stage34`, `POST /records/{id}/corrections`, `POST /records/{id}/resolve-conflict`, `POST /records/{id}/rebuild-projection`)
+- Portals & Downstream Boundary Contracts (`POST /portals/check`, `POST /integrations/stage36-email-intake`, `GET /records/{id}/downstream-contracts`)
+- Lifecycle & Operations (`POST /records/{id}/responses|assessments|interviews|offers|withdraw|notes|tags|follow-up|reminders`, `POST /imports/preview`, `POST /imports/{batch_id}/confirm`, `POST /duplicates/scan`, `POST /duplicates/{rel_id}/resolve`, `POST /canonical-jobs/merge-sync|split-sync|posting-status-sync`)
+- Analytics, Settings & Recovery (`GET /analytics/funnel|cohorts|dimension/{dimension}|agent-productivity|aging|export`, `GET/PUT /settings`, `GET /diagnostics`, `POST /recover`)
 

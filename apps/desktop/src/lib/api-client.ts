@@ -349,6 +349,14 @@ import type {
   DuplicateCheckItem,
   SubmissionBudgetSnapshotData,
   SubmissionSettingsData,
+  TrackingAnalyticsOverviewData,
+  TrackingAttentionItem,
+  TrackingDetailData,
+  TrackingDuplicateItem,
+  TrackingFollowUpItem,
+  TrackingListResponseData,
+  TrackingRecordItem,
+  TrackingSettingsData,
 } from '@autonom/shared-types';
 import type {
   DashboardActivityEvent,
@@ -4281,6 +4289,271 @@ export class ApiClient {
 
   async getSubmissionDiagnostics(): Promise<Record<string, unknown>> {
     return this.request<Record<string, unknown>>('/api/v1/application-submission/diagnostics');
+  }
+
+  // Stage 35: Application Tracking, Pipeline, Outcomes & Analytics
+  async getTrackingOverview(profileId?: string): Promise<TrackingAnalyticsOverviewData> {
+    const q = profileId ? `?applicant_profile_id=${encodeURIComponent(profileId)}` : '';
+    return this.request<TrackingAnalyticsOverviewData>(`/api/v1/application-tracking/overview${q}`);
+  }
+
+  async listTrackingRecords(params?: {
+    search?: string;
+    employer_stage?: string;
+    application_outcome?: string;
+    operational_state?: string;
+    limit?: number;
+  }): Promise<TrackingListResponseData> {
+    const sp = new URLSearchParams();
+    if (params?.search) sp.set('search', params.search);
+    if (params?.employer_stage) sp.set('employer_stage', params.employer_stage);
+    if (params?.application_outcome) sp.set('application_outcome', params.application_outcome);
+    if (params?.operational_state) sp.set('operational_state', params.operational_state);
+    if (params?.limit) sp.set('limit', String(params.limit));
+    const q = sp.toString() ? `?${sp.toString()}` : '';
+    return this.request<TrackingListResponseData>(`/api/v1/application-tracking/records${q}`);
+  }
+
+  async createManualTrackingRecord(payload: {
+    employer_name: string;
+    job_title: string;
+    employer_stage?: string;
+    application_outcome?: string;
+    source_platform?: string;
+    notes?: string;
+  }): Promise<TrackingRecordItem> {
+    return this.request<TrackingRecordItem>('/api/v1/application-tracking/records', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async syncStage34ToTracking(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-tracking/records/sync-stage34', {
+      method: 'POST',
+    });
+  }
+
+  async getTrackingRecordDetail(recordId: string): Promise<TrackingDetailData> {
+    return this.request<TrackingDetailData>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}`
+    );
+  }
+
+  async updateTrackingStatusManual(
+    recordId: string,
+    payload: { employer_stage?: string; application_outcome?: string; reason: string }
+  ): Promise<TrackingRecordItem> {
+    return this.request<TrackingRecordItem>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/status`,
+      { method: 'PATCH', body: JSON.stringify(payload) }
+    );
+  }
+
+  async resolveTrackingConflict(
+    recordId: string,
+    payload: { chosen_employer_stage: string; chosen_outcome?: string; reason: string }
+  ): Promise<TrackingRecordItem> {
+    return this.request<TrackingRecordItem>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/resolve-conflict`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  }
+
+  async rebuildTrackingProjection(recordId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/rebuild-projection`,
+      { method: 'POST' }
+    );
+  }
+
+  async checkPortalStatuses(recordIds?: string[]): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-tracking/portals/check', {
+      method: 'POST',
+      body: JSON.stringify({ tracking_record_ids: recordIds }),
+    });
+  }
+
+  async recordTrackingEmployerResponse(
+    recordId: string,
+    payload: { response_type: string; summary: string }
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/responses`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  }
+
+  async recordTrackingAssessment(
+    recordId: string,
+    payload: { title: string; due_at?: string }
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/assessments`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  }
+
+  async recordTrackingInterview(
+    recordId: string,
+    payload: { title: string; round_type: string; round_number: number }
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/interviews`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  }
+
+  async recordTrackingOffer(
+    recordId: string,
+    payload: { base_salary?: number; currency: string; notes?: string }
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/offers`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  }
+
+  async decideTrackingOffer(
+    recordId: string,
+    offerId: string,
+    decision: string
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/offers/${encodeURIComponent(offerId)}/decide`,
+      { method: 'POST', body: JSON.stringify({ decision }) }
+    );
+  }
+
+  async withdrawTrackedApplication(
+    recordId: string,
+    payload: { reason_code: string; reason_detail?: string }
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/withdraw`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  }
+
+  async addTrackingNote(recordId: string, content: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/notes`,
+      { method: 'POST', body: JSON.stringify({ content }) }
+    );
+  }
+
+  async previewTrackingImport(
+    sourceFormat: 'csv' | 'json',
+    content: string
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-tracking/imports/preview', {
+      method: 'POST',
+      body: JSON.stringify({ source_format: sourceFormat, content }),
+    });
+  }
+
+  async confirmTrackingImport(batchId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/imports/${encodeURIComponent(batchId)}/confirm`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  }
+
+  async scanTrackingDuplicates(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-tracking/duplicates/scan', {
+      method: 'POST',
+    });
+  }
+
+  async listTrackingDuplicates(): Promise<TrackingDuplicateItem[]> {
+    return this.request<TrackingDuplicateItem[]>('/api/v1/application-tracking/duplicates');
+  }
+
+  async resolveTrackingDuplicate(
+    relationshipId: string,
+    action: string
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/duplicates/${encodeURIComponent(relationshipId)}/resolve`,
+      { method: 'POST', body: JSON.stringify({ action }) }
+    );
+  }
+
+  async listTrackingAttention(): Promise<TrackingAttentionItem[]> {
+    return this.request<TrackingAttentionItem[]>('/api/v1/application-tracking/attention');
+  }
+
+  async resolveTrackingAttention(itemId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/attention/${encodeURIComponent(itemId)}/resolve`,
+      { method: 'POST' }
+    );
+  }
+
+  async listTrackingFollowUps(): Promise<TrackingFollowUpItem[]> {
+    return this.request<TrackingFollowUpItem[]>('/api/v1/application-tracking/follow-ups');
+  }
+
+  async requestTrackingFollowUp(recordId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/records/${encodeURIComponent(recordId)}/follow-up`,
+      { method: 'POST' }
+    );
+  }
+
+  async applyTrackingFollowUpAction(
+    followUpId: string,
+    action: string
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/follow-ups/${encodeURIComponent(followUpId)}/action`,
+      { method: 'POST', body: JSON.stringify({ action }) }
+    );
+  }
+
+  async getTrackingAnalyticsFunnel(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-tracking/analytics/funnel');
+  }
+
+  async getTrackingAnalyticsCohorts(): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>('/api/v1/application-tracking/analytics/cohorts');
+  }
+
+  async getTrackingAnalyticsDimension(dimension: string): Promise<Array<Record<string, unknown>>> {
+    return this.request<Array<Record<string, unknown>>>(
+      `/api/v1/application-tracking/analytics/dimension/${encodeURIComponent(dimension)}`
+    );
+  }
+
+  async getTrackingAgentProductivity(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      '/api/v1/application-tracking/analytics/agent-productivity'
+    );
+  }
+
+  async getTrackingAging(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-tracking/analytics/aging');
+  }
+
+  async exportTrackingAnalytics(format: 'json' | 'csv'): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-tracking/analytics/export?format=${format}`
+    );
+  }
+
+  async getTrackingSettings(): Promise<TrackingSettingsData> {
+    return this.request<TrackingSettingsData>('/api/v1/application-tracking/settings');
+  }
+
+  async updateTrackingSettings(settings: TrackingSettingsData): Promise<TrackingSettingsData> {
+    return this.request<TrackingSettingsData>('/api/v1/application-tracking/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  async getTrackingDiagnostics(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-tracking/diagnostics');
   }
 }
 

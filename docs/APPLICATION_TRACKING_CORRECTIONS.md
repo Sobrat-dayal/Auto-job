@@ -1,0 +1,3 @@
+# Audited Compensating Corrections (Stage 35)
+
+Because `tracking_events` is strictly append-only, erroneous observations are never physically edited or removed. Instead, `POST /api/v1/application-tracking/records/{id}/corrections` invokes `TrackingEventLedger.apply_correction` ([ledger.py](file:///e:/proooo/AUTO%20JOB/services/api/app/recruitment/applications/tracking/events/ledger.py)) to append a compensating `recruitment.tracking.correction_applied` event, persist a `TrackingEventCorrectionModel` referencing `target_event_id`, write an audit log entry, and trigger a full projection rebuild.

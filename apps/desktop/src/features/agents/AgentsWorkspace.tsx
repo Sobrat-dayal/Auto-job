@@ -196,10 +196,10 @@ export const AGENT_REGISTRY: LegacyAgentDefinition[] = [
     id: 'application_agent',
     name: 'Application Agent',
     category: 'Recruitment',
-    role: 'Application Form & Question Specialist',
-    description: 'Inspects authorized ATS forms via hybrid DOM/AX/visual reconciliation (Stage 32), fills verified values/uploads (Stage 33), and executes single-dispatch authorized final submissions with evidence capture and reconciliation (Stage 34).',
+    role: 'Application Form, Submission & Tracking Specialist',
+    description: 'Inspects authorized ATS forms via hybrid DOM/AX/visual reconciliation (Stage 32), fills verified values/uploads (Stage 33), executes single-dispatch authorized submissions (Stage 34), and maintains post-submission pipeline tracking, conflict detection, and honest funnel analytics (Stage 35).',
     model: 'AI Gateway (General)',
-    stage: 'Stages 32–34 (Form Understanding, Completion & Submission Active)',
+    stage: 'Stages 32–35 (Form Understanding, Completion, Submission & Tracking Active)',
     status: 'limited',
     capabilities: [
       'Hybrid Portal & DOM Inspection',
@@ -208,8 +208,9 @@ export const AGENT_REGISTRY: LegacyAgentDefinition[] = [
       '20-Point Pre-Submission Verification',
       '24-Check Final Preflight & Authorized Submission',
       'Confirmation Evidence, Receipts & Reconciliation',
+      'Post-Submission Tracking, Follow-Up Gates & Funnel Analytics',
     ],
-    system_instructions: 'Inspect forms, execute authorized fills/uploads with readback verification, verify final preflight and Stage 14 grants, submit once when authorized, and reconcile uncertainty safely.',
+    system_instructions: 'Inspect forms, execute authorized fills/uploads with readback verification, verify final preflight and Stage 14 grants, submit once when authorized, and track post-submission pipeline outcomes without fabrication.',
   },
   {
     id: 'recruitment_comms_agent',
@@ -624,16 +625,16 @@ export const AgentsWorkspace: React.FC = () => {
                     selectedAgent.status === 'operational' || selectedAgent.status === 'active'
                       ? 'success'
                       : selectedAgent.status === 'limited'
-                      ? 'warning'
-                      : 'neutral'
+                        ? 'warning'
+                        : 'neutral'
                   }
                   className="text-xs"
                 >
                   {selectedAgent.status === 'operational' || selectedAgent.status === 'active'
                     ? 'Operational'
                     : selectedAgent.status === 'limited'
-                    ? 'Limited Capabilities'
-                    : 'Planned'}
+                      ? 'Limited Capabilities'
+                      : 'Planned'}
                 </Badge>
                 <Badge variant="outline" className="text-xs font-mono">
                   {selectedAgent.category}
@@ -1013,9 +1014,8 @@ export const AgentsWorkspace: React.FC = () => {
             return (
               <Card
                 key={agent.id}
-                className={`group cursor-pointer border border-border/60 bg-card/60 transition-all duration-200 hover:border-primary/50 hover:bg-card/90 hover:shadow-md ${
-                  selectedAgent?.id === agent.id ? 'ring-2 ring-primary border-primary' : ''
-                }`}
+                className={`group cursor-pointer border border-border/60 bg-card/60 transition-all duration-200 hover:border-primary/50 hover:bg-card/90 hover:shadow-md ${selectedAgent?.id === agent.id ? 'ring-2 ring-primary border-primary' : ''
+                  }`}
                 onClick={() => handleSelectAgent(agent)}
               >
                 <CardHeader className="p-4 pb-2">

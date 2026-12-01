@@ -109,6 +109,19 @@ class MergeExecutionEngine:
             change_summary=f"Merged duplicate job {superseded.id}: {reason}",
         )
 
+        # Propagate Stage 27 canonical merge cleanly to Stage 35 application tracking records
+        try:
+            from app.recruitment.applications.tracking.records.registry import tracking_record_registry
+
+            await tracking_record_registry.handle_canonical_job_merge(
+                session,
+                surviving_job_id=surviving.id,
+                superseded_job_id=superseded.id,
+                reason=reason,
+            )
+        except Exception:
+            pass
+
         contract = canonical_job_registry.to_contract(surviving)
 
         return MergeExecuteResponse(

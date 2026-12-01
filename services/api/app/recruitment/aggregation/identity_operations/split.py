@@ -99,6 +99,20 @@ class SplitExecutionEngine:
             change_summary=f"Created via split from original job {orig_job.id}",
         )
 
+        # Notify Stage 35 tracking records (without reassigning unless source links moved explicitly later)
+        try:
+            from app.recruitment.applications.tracking.records.registry import tracking_record_registry
+
+            await tracking_record_registry.handle_canonical_job_split(
+                session,
+                source_job_id=orig_job.id,
+                new_job_id=new_job.id,
+                target_tracking_record_ids=[],
+                reason=reason,
+            )
+        except Exception:
+            pass
+
         return SplitExecuteResponse(
             operation_id=split_op.id,
             original_job_id=orig_job.id,

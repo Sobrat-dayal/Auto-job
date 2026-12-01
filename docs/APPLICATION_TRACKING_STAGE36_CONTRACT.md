@@ -1,0 +1,3 @@
+# Stage 36 Email Intake Boundary Contract
+
+Stage 35 explicitly prohibits reading private email inboxes, IMAP/OAuth polling, or sending automated recruiter correspondence. Instead, [contracts.py](file:///e:/proooo/AUTO%20JOB/services/api/app/recruitment/applications/tracking/contracts.py) and `POST /api/v1/application-tracking/integrations/stage36-email-intake` expose `Stage36EmailIntakeContract` (`contract_version = "36.0.0"`) so future Stage 36 classifiers can deliver verified classified correspondence events (`acknowledgment`, `recruiter_outreach`, `interview_invite`, `rejection`, `offer`) cleanly into the append-only tracking ledger.

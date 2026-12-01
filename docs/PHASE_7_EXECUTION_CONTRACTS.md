@@ -26,8 +26,9 @@ Stage 34 consumes Stage 31–33 verified readiness packages and executes irrever
 - Write-ahead attempt/side-effect ledgers record `dispatch_state` before a single-dispatch action.
 - Authoritative confirmation evidence produces `ApplicationSubmissionReceiptModel` and `Stage35HandoffContract` (`contract_version = "34.1.0"`), while uncertain outcomes lock retries and route to `ReconciliationCoordinator`.
 
-### Stage 35: Application Tracking & Status Intelligence
-Stage 31 supplies:
-- Historical versioned dossiers (`application_dossier_versions`).
-- Complete preparation event logs (`application_preparation_events`).
-- Durable execution checkpoints for reconciliation.
+### Stage 35: Application Tracking, Pipeline & Recruitment Analytics *(Completed & Verified — End of Phase 7)*
+Stage 35 completes Phase 7 by transforming Stage 34 receipts/unknown outcomes and manual/imported records into durable, event-sourced recruitment tracking:
+- 30 normalized SQLite ORM tables (`RecruitmentApplicationTrackingRecordModel`, `TrackingEventModel`, `TrackingEventCorrectionModel`, `TrackingProjectionModel`, `TrackingStageHistoryModel`, `TrackingSubmissionLinkModel`, `TrackingStatusObservationModel`, `TrackingEmployerResponseModel`, `TrackingAssessmentModel`, `TrackingInterviewRoundModel`, `TrackingOfferModel`, `TrackingWithdrawalModel`, `TrackingImportBatchModel`, `TrackingDuplicateRelationshipModel`, `TrackingAttentionItemModel`, `TrackingFollowUpQueueModel`, etc.) and 26 `RECRUITMENT_TRACKING_*` bus events.
+- Independent dimensions for operational state, employer stage, application outcome, job posting closure, and provenance (never auto-rejecting on job closure or silence; never inferring `HiredConfirmed` from `OfferAccepted`).
+- Logical-grain analytics separating `ExternallyVerified`/`SourceBacked` vs `UserReported`, rendering `"Not Available"` on zero denominators, flagging small samples, and tracking right-censored recent cohorts.
+- Strict Stage 36–40 typed boundary contracts (`Stage36EmailIntakeContract`, `Stage37ResponseDraftingContextContract`, `Stage38InterviewPreparationContextContract`, `Stage39OfferEvaluationContextContract`, `Stage40OutcomeFeedbackSignalContract`) with zero inbox reading or automated outbound email sending.

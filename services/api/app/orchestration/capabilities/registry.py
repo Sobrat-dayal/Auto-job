@@ -109,6 +109,9 @@ from app.recruitment.applications.form_intelligence.capabilities import (
 from app.recruitment.applications.submission.capabilities import (
     STAGE34_SUBMISSION_CAPABILITIES,
 )
+from app.recruitment.applications.tracking.capabilities import (
+    STAGE35_TRACKING_CAPABILITIES,
+)
 
 logger = logging.getLogger("autonom.orchestration.capabilities.registry")
 
@@ -226,6 +229,8 @@ class CapabilityRegistry:
             *STAGE33_COMPLETION_CAPABILITIES,
             # Stage 34: Authorized Autonomous Job Application Submission & Reconciliation
             *STAGE34_SUBMISSION_CAPABILITIES,
+            # Stage 35: Autonomous Application Tracking, Outcomes & Analytics
+            *STAGE35_TRACKING_CAPABILITIES,
         ]
         for cap in defaults:
             self.register(cap)

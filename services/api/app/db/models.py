@@ -4883,6 +4883,569 @@ class ApplicationSubmissionSettingsModel(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
+# ---------------------------------------------------------------------------
+# Stage 35: Autonomous Application Tracking, Pipeline, Outcomes & Analytics
+# ---------------------------------------------------------------------------
+
+
+class RecruitmentApplicationTrackingRecordModel(Base):
+    __tablename__ = "recruitment_application_tracking_records"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    applicant_profile_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    career_strategy_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    canonical_job_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    original_canonical_job_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    canonical_job_version: Mapped[str] = mapped_column(String(32), default="1", nullable=False)
+    employer_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    employer_name: Mapped[str] = mapped_column(String(256), nullable=False, index=True)
+    job_title: Mapped[str] = mapped_column(String(256), nullable=False, index=True)
+    role_family: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    portal_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    portal_origin: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    job_listing_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    source_platform: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    application_intent_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    submission_intent_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    latest_submission_attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    latest_submission_receipt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    employer_application_id: Mapped[str | None] = mapped_column(String(256), nullable=True, index=True)
+    duplicate_protection_key: Mapped[str | None] = mapped_column(
+        String(128), unique=True, nullable=True, index=True
+    )
+    dossier_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    resume_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    cover_letter_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    authorization_mode: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    authorization_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    tracking_origin: Mapped[str] = mapped_column(String(48), default="autonomous_submission", nullable=False)
+    operational_state: Mapped[str] = mapped_column(String(64), default="submitted_confirmed", nullable=False, index=True)
+    employer_stage: Mapped[str] = mapped_column(String(64), default="not_yet_known", nullable=False, index=True)
+    application_outcome: Mapped[str] = mapped_column(String(64), default="undecided", nullable=False, index=True)
+    provenance_status: Mapped[str] = mapped_column(String(48), default="source_backed", nullable=False, index=True)
+    evidence_quality: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
+    job_posting_status: Mapped[str] = mapped_column(String(48), default="active", nullable=False, index=True)
+    has_status_conflict: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_duplicate_superseded: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    superseded_by_record_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    logical_cluster_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    do_not_contact: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    first_observed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    latest_activity_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False, index=True)
+    latest_employer_update_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    outcome_decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    projection_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingVersionModel(Base):
+    __tablename__ = "tracking_record_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    change_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingSubmissionLinkModel(Base):
+    __tablename__ = "tracking_submission_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    submission_intent_id: Mapped[str | None] = mapped_column(String(36), unique=True, nullable=True, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(36), unique=True, nullable=True, index=True)
+    receipt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    application_intent_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    attempt_outcome: Mapped[str] = mapped_column(String(64), nullable=False)
+    verification_state: Mapped[str] = mapped_column(String(48), default="source_backed", nullable=False)
+    is_primary_receipt: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    handoff_payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingEventModel(Base):
+    __tablename__ = "tracking_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    sequence_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(160), unique=True, nullable=True, index=True)
+    event_timestamp: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False, index=True)
+    ingested_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False, index=True)
+    source_kind: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    source_ref: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    provenance: Mapped[str] = mapped_column(String(48), default="source_backed", nullable=False)
+    evidence_quality: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    operational_state_after: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    employer_stage_after: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    outcome_after: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    job_posting_status_after: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    evidence_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class TrackingEventCorrectionModel(Base):
+    __tablename__ = "tracking_event_corrections"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    target_event_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tracking_events.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    compensating_event_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    correction_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), default="user", nullable=False)
+    previous_values_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    corrected_values_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingProjectionModel(Base):
+    __tablename__ = "tracking_projections"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    projection_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    operational_state: Mapped[str] = mapped_column(String(64), nullable=False)
+    employer_stage: Mapped[str] = mapped_column(String(64), nullable=False)
+    application_outcome: Mapped[str] = mapped_column(String(64), nullable=False)
+    provenance_status: Mapped[str] = mapped_column(String(48), nullable=False)
+    job_posting_status: Mapped[str] = mapped_column(String(48), nullable=False)
+    conflict_details_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    out_of_order_events_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    events_applied_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    corrections_applied_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_event_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    rebuilt_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingStageHistoryModel(Base):
+    __tablename__ = "tracking_stage_history"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    dimension: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    from_value: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    to_value: Mapped[str] = mapped_column(String(64), nullable=False)
+    provenance: Mapped[str] = mapped_column(String(48), default="source_backed", nullable=False)
+    source_event_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    is_conflict_flagged: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    effective_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False, index=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class TrackingStatusObservationModel(Base):
+    __tablename__ = "tracking_status_observations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    adapter_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    portal_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    portal_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    observation_status: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    observed_raw_label: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    mapped_employer_stage: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mapped_outcome: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    provenance: Mapped[str] = mapped_column(String(48), default="externally_verified", nullable=False)
+    evidence_quality: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
+    http_status_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    retry_after_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    evidence_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    observed_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False, index=True)
+
+
+class TrackingSourceHealthModel(Base):
+    __tablename__ = "tracking_source_health"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    adapter_name: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    portal_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    health_status: Mapped[str] = mapped_column(String(32), default="healthy", nullable=False)
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_failure_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    consecutive_failures: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    rate_limit_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    checks_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingEmployerResponseModel(Base):
+    __tablename__ = "tracking_employer_responses"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    response_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    channel: Mapped[str] = mapped_column(String(48), nullable=False)
+    sender_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    sender_role: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    raw_reference: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    provenance: Mapped[str] = mapped_column(String(48), default="user_reported", nullable=False)
+    evidence_quality: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
+    responded_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False, index=True)
+    requires_action: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    action_deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingAssessmentModel(Base):
+    __tablename__ = "tracking_assessments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    assessment_type: Mapped[str] = mapped_column(String(64), default="coding_challenge", nullable=False)
+    platform: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    invitation_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    status: Mapped[str] = mapped_column(String(48), default="invited", nullable=False, index=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    provenance: Mapped[str] = mapped_column(String(48), default="user_reported", nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingInterviewRoundModel(Base):
+    __tablename__ = "tracking_interview_rounds"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    round_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    round_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    status: Mapped[str] = mapped_column(String(48), default="invited", nullable=False, index=True)
+    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    timezone: Mapped[str] = mapped_column(String(64), default="UTC", nullable=False)
+    duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    location_or_link: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    interviewer_names_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    preparation_package_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    outcome_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    provenance: Mapped[str] = mapped_column(String(48), default="user_reported", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingOfferModel(Base):
+    __tablename__ = "tracking_offers"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    offer_status: Mapped[str] = mapped_column(String(48), default="pending_decision", nullable=False, index=True)
+    base_salary: Mapped[float | None] = mapped_column(Float, nullable=True)
+    currency: Mapped[str] = mapped_column(String(16), default="USD", nullable=False)
+    pay_period: Mapped[str] = mapped_column(String(32), default="annual", nullable=False)
+    bonus_summary: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    equity_summary: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    benefits_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    work_arrangement: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    start_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    response_deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    hired_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    provenance: Mapped[str] = mapped_column(String(48), default="user_reported", nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingWithdrawalModel(Base):
+    __tablename__ = "tracking_withdrawals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    reason_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    reason_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confirmation_observed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    provenance: Mapped[str] = mapped_column(String(48), default="user_confirmed", nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), default="user", nullable=False)
+    withdrawn_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingImportBatchModel(Base):
+    __tablename__ = "tracking_import_batches"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    applicant_profile_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    source_format: Mapped[str] = mapped_column(String(16), nullable=False)
+    source_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="previewed", nullable=False, index=True)
+    total_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    valid_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    duplicate_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    invalid_rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    imported_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class TrackingImportRowModel(Base):
+    __tablename__ = "tracking_import_rows"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    batch_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tracking_import_batches.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    row_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    raw_payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    normalized_payload_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    validation_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    matched_existing_record_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_record_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    errors_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    warnings_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+
+class TrackingDuplicateRelationshipModel(Base):
+    __tablename__ = "tracking_duplicate_relationships"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    primary_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    duplicate_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    relationship_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    similarity_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    detection_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    resolution_state: Mapped[str] = mapped_column(String(32), default="pending_review", nullable=False, index=True)
+    resolved_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingAliasModel(Base):
+    __tablename__ = "tracking_aliases"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    superseded_record_id: Mapped[str] = mapped_column(String(36), unique=True, nullable=False, index=True)
+    surviving_record_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingNoteModel(Base):
+    __tablename__ = "tracking_notes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    note_type: Mapped[str] = mapped_column(String(32), default="general", nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    author: Mapped[str] = mapped_column(String(64), default="user", nullable=False)
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingTagModel(Base):
+    __tablename__ = "tracking_tags"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    name: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    color: Mapped[str] = mapped_column(String(24), default="cyan", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingTagLinkModel(Base):
+    __tablename__ = "tracking_tag_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tag_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("tracking_tags.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingAttentionItemModel(Base):
+    __tablename__ = "tracking_attention_items"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    priority: Mapped[str] = mapped_column(String(16), default="high", nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    recommended_action: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="open", nullable=False, index=True)
+    dedup_key: Mapped[str | None] = mapped_column(String(160), unique=True, nullable=True, index=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    resolved_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingFollowUpRuleModel(Base):
+    __tablename__ = "tracking_follow_up_rules"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    name: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    trigger_stage: Mapped[str] = mapped_column(String(64), nullable=False)
+    wait_days: Mapped[int] = mapped_column(Integer, default=7, nullable=False)
+    cooldown_days: Mapped[int] = mapped_column(Integer, default=7, nullable=False)
+    max_follow_ups: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    template_hint: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingFollowUpQueueModel(Base):
+    __tablename__ = "tracking_follow_up_queue"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    rule_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    eligibility_state: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    queue_status: Mapped[str] = mapped_column(String(32), default="queued", nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    suggested_message_draft: Mapped[str | None] = mapped_column(Text, nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
+    snoozed_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    outbound_sending_supported: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingReminderModel(Base):
+    __tablename__ = "tracking_reminders"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("recruitment_application_tracking_records.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    reminder_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(32), default="scheduled", nullable=False, index=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingNotificationDedupModel(Base):
+    __tablename__ = "tracking_notification_dedup"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    dedup_key: Mapped[str] = mapped_column(String(192), unique=True, nullable=False, index=True)
+    tracking_record_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    notification_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    channel: Mapped[str] = mapped_column(String(48), default="in_app", nullable=False)
+    dispatched_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingDataQualityIssueModel(Base):
+    __tablename__ = "tracking_data_quality_issues"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    issue_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    severity: Mapped[str] = mapped_column(String(16), default="warning", nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="open", nullable=False, index=True)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    detected_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class TrackingWorkerCheckpointModel(Base):
+    __tablename__ = "tracking_worker_checkpoints"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    worker_name: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    last_processed_event_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_processed_cursor: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="idle", nullable=False)
+    processed_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TrackingAuditEventModel(Base):
+    __tablename__ = "tracking_audit_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    tracking_record_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), default="info", nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class TrackingSettingsModel(Base):
+    __tablename__ = "tracking_settings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default="default")
+    portal_monitoring_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    portal_check_interval_minutes: Mapped[int] = mapped_column(Integer, default=360, nullable=False)
+    respect_rate_limits: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    stale_application_days: Mapped[int] = mapped_column(Integer, default=14, nullable=False)
+    default_follow_up_days: Mapped[int] = mapped_column(Integer, default=7, nullable=False)
+    small_sample_threshold: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
+    notify_in_app: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    notify_windows_desktop: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    privacy_sanitize_notifications: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
 
 
 

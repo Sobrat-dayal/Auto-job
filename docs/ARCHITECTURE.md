@@ -222,3 +222,11 @@ Stage 32 extends Phase 7 ([PHASE_7_EXECUTION_CONTRACTS.md](file:///e:/proooo/AUT
 Stage 33 extends Phase 7 ([PHASE_7_EXECUTION_CONTRACTS.md](file:///e:/proooo/AUTO%20JOB/docs/PHASE_7_EXECUTION_CONTRACTS.md)) with the **Autonomous Job Application Form Completion Engine** ([APPLICATION_FORM_COMPLETION_ARCHITECTURE.md](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FORM_COMPLETION_ARCHITECTURE.md)):
 - Binds immutable Stage 31 intents/dossiers and Stage 32 form snapshots, performing pre-fill live DOM/locator drift revalidation before filling approved data, selections, screening answers, and verified attachments under granular Stage 14 grants and Stage 25 policy checks.
 - Stores 25 normalized SQLite tables covering completion sessions, plans, verified readback evidence, attachment integrity & `OUTCOME_UNKNOWN` reconciliation ledgers, conditional reveals, intermediate navigation logs, 8-milestone checkpoints, and 20-check `Stage34HandoffContract` reports (`submitted_in_stage33 = False`, `submission_boundary_locked = True`).
+
+---
+
+## 8. Application Submission & Post-Submission Tracking Architecture (Stages 34–35)
+
+Stages 34–35 complete Phase 7 ([PHASE_7_EXECUTION_CONTRACTS.md](file:///e:/proooo/AUTO%20JOB/docs/PHASE_7_EXECUTION_CONTRACTS.md)):
+- **Stage 34 Controlled Submission**: Executes final 24-check preflight, atomic `duplicate_protection_key` locks, worker leases, single-dispatch submission, confirmation evidence capture, and `Stage35HandoffContract` receipts (`24` normalized ORM tables).
+- **Stage 35 Application Tracking & Analytics** ([APPLICATION_TRACKING_ARCHITECTURE.md](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_TRACKING_ARCHITECTURE.md)): Maintains an append-only event ledger, deterministic chronological projections, read-only portal monitoring (`GET`, 429 cooldowns, auth/MFA/CAPTCHA gates), duplicate & Stage 27 merge/split reconciliation, strict follow-up guardrails (`outbound_sending_supported = False`), and logical-grain funnel analytics (`30` normalized ORM tables, `45` REST paths).

@@ -271,6 +271,11 @@ AUTONOM is an enterprise-grade, multi-agent Windows 11 desktop application desig
 - [Controlled Submission Execution & Confirmation](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_EXECUTION.md)
 - [Submission Reconciliation, Recovery & Stage 35 Handoff](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_RECONCILIATION.md)
 - [Application Submission UI & Testing](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_TESTING.md)
+- [Application Tracking Architecture (Stage 35)](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_TRACKING_ARCHITECTURE.md)
+- [Application Tracking Data Model & Event Ledger](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_TRACKING_DATA_MODEL.md)
+- [Application Tracking State Machine & Portals](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_TRACKING_STATE_MACHINE.md)
+- [Recruitment Analytics & Follow-Up Guardrails](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_TRACKING_ANALYTICS.md)
+- [Stage 35 & Phase 7 Completion Report](file:///e:/proooo/AUTO%20JOB/docs/PHASE_7_COMPLETION.md)
 - [Stage Progress Log](file:///e:/proooo/AUTO%20JOB/docs/STAGE_LOG.md)
 
 ## Development Setup

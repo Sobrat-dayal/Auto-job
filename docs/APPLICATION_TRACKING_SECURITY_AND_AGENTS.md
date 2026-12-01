@@ -1,0 +1,6 @@
+# Application Tracking Security, Privacy & Agent Integration (Stage 35)
+
+- **Ownership & Authorization**: Every endpoint enforces authentication (`AuthDep`) and profile ownership (`TrackingOwnershipError`, HTTP 403). Low-risk read/sync/analytics capabilities are listed in `pol_system_read_baseline` and `CAPABILITY_RISK_MAP` ([evaluator.py](file:///e:/proooo/AUTO%20JOB/services/api/app/security/authorization/evaluator.py)); moderate mutations require explicit evaluation.
+- **Notification Privacy**: Windows desktop/outbox notifications sanitize employer and role strings when `privacy_sanitize_notifications` is enabled.
+- **Agents & Workflow Planner**: Registers 13 `recruitment.tracking.*` capabilities in [capabilities.py](file:///e:/proooo/AUTO%20JOB/services/api/app/recruitment/applications/tracking/capabilities.py), assigns them to `application_agent`, and provides deterministic workflow decomposition in [planner.py](file:///e:/proooo/AUTO%20JOB/services/api/app/orchestration/planner.py).
+- **Future Stage 36–40 Typed Boundary Contracts**: `Stage36EmailIntakeContract`, `Stage37ResponseDraftingContextContract`, `Stage38InterviewPreparationContextContract`, `Stage39OfferEvaluationContextContract`, and `Stage40OutcomeFeedbackSignalContract` expose clean read/intake contracts with zero inbox access or outbound messaging in Stage 35.

@@ -1,0 +1,3 @@
+# Status Conflict Detection & Explicit Resolution (Stage 35)
+
+In [transitions.py](file:///e:/proooo/AUTO%20JOB/services/api/app/recruitment/applications/tracking/states/transitions.py), contradictory updates across independent sources (for example, `user_manual` marking `interview_invited` alongside `ats_portal` reporting `closed_rejected`, or a non-terminal event colliding with a recorded terminal outcome without a conflict-resolution event) flag `has_status_conflict = True`, set `provenance_status = "conflicted"`, preserve every event verbatim in `tracking_events`, and raise a `status_conflict` attention item resolved explicitly via `POST /api/v1/application-tracking/records/{id}/resolve-conflict`.

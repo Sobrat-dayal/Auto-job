@@ -34,6 +34,7 @@ from app.api.v1.endpoints.application_preparation import router as application_p
 from app.api.v1.endpoints.application_forms import router as application_forms_router
 from app.api.v1.endpoints.application_completion import router as application_completion_router
 from app.api.v1.endpoints.application_submission import router as application_submission_router
+from app.api.v1.endpoints.application_tracking import router as application_tracking_router
 from app.api.v1.endpoints.security import router as security_router
 from app.api.v1.endpoints.settings import router as settings_router
 from app.api.v1.endpoints.storage import router as storage_router
@@ -88,3 +89,4 @@ api_v1_router.include_router(application_preparation_router)
 api_v1_router.include_router(application_forms_router)
 api_v1_router.include_router(application_completion_router)
 api_v1_router.include_router(application_submission_router)
+api_v1_router.include_router(application_tracking_router)
