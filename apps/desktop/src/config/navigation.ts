@@ -329,6 +329,16 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
             badge: 'v1',
           },
           {
+            id: 'jobs-application-submission',
+            title: 'Controlled Application Submission',
+            path: '/recruitment/application-submission',
+            availability: 'implemented',
+            roadmapStage: 'Stage 34',
+            description:
+              'Final 24-check preflight, grant/approval gates, duplicate locks, controlled submission execution, receipts, and reconciliation.',
+            badge: 'v1',
+          },
+          {
             id: 'jobs-recommended',
             title: 'Recommended Jobs',
             path: '/recruitment/recommended',

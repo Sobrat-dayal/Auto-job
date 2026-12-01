@@ -337,6 +337,18 @@ import type {
   PreSubmissionReportData,
   Stage34HandoffContractData,
   CompletionSettingsData,
+  SubmissionOverviewStats,
+  SubmissionIntentItem,
+  SubmissionIntentCreatePayload,
+  SubmissionPreflightReportData,
+  SubmissionAuthorizationStatusData,
+  SubmissionApprovalItem,
+  SubmissionAttemptItem,
+  SubmissionReceiptItem,
+  ReconciliationCaseItem,
+  DuplicateCheckItem,
+  SubmissionBudgetSnapshotData,
+  SubmissionSettingsData,
 } from '@autonom/shared-types';
 import type {
   DashboardActivityEvent,
@@ -4063,6 +4075,212 @@ export class ApiClient {
       method: 'PUT',
       body: JSON.stringify(settings),
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // Stage 34: Authorized Autonomous Job Application Submission Engine
+  // -------------------------------------------------------------------------
+
+  async getSubmissionStatus(): Promise<SubmissionOverviewStats> {
+    return this.request<SubmissionOverviewStats>('/api/v1/application-submission/status');
+  }
+
+  async listSubmissionIntents(params?: {
+    applicant_profile_id?: string;
+    state?: string;
+  }): Promise<SubmissionIntentItem[]> {
+    const sp = new URLSearchParams();
+    if (params?.applicant_profile_id) sp.set('applicant_profile_id', params.applicant_profile_id);
+    if (params?.state) sp.set('state', params.state);
+    const q = sp.toString() ? `?${sp.toString()}` : '';
+    return this.request<SubmissionIntentItem[]>(`/api/v1/application-submission/intents${q}`);
+  }
+
+  async createSubmissionIntent(payload: SubmissionIntentCreatePayload): Promise<SubmissionIntentItem> {
+    return this.request<SubmissionIntentItem>('/api/v1/application-submission/intents', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async getSubmissionIntent(intentId: string): Promise<SubmissionIntentItem> {
+    return this.request<SubmissionIntentItem>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}`
+    );
+  }
+
+  async runSubmissionPreflight(
+    intentId: string,
+    payload?: { grant_refs?: string[]; revalidate_live_dom?: boolean; check_job_status?: boolean }
+  ): Promise<SubmissionPreflightReportData> {
+    return this.request<SubmissionPreflightReportData>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/preflight`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload || {}),
+      }
+    );
+  }
+
+  async getLatestSubmissionPreflight(intentId: string): Promise<SubmissionPreflightReportData> {
+    return this.request<SubmissionPreflightReportData>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/preflight`
+    );
+  }
+
+  async getSubmissionAuthorization(
+    intentId: string,
+    grantRef?: string
+  ): Promise<SubmissionAuthorizationStatusData> {
+    const q = grantRef ? `?grant_ref=${encodeURIComponent(grantRef)}` : '';
+    return this.request<SubmissionAuthorizationStatusData>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/authorization${q}`
+    );
+  }
+
+  async requestSubmissionApproval(
+    intentId: string,
+    payload?: { scope_notes?: string; expires_hours?: number }
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/request-approval`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload || {}),
+      }
+    );
+  }
+
+  async listSubmissionApprovals(status?: string): Promise<SubmissionApprovalItem[]> {
+    const q = status ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request<SubmissionApprovalItem[]>(`/api/v1/application-submission/approvals${q}`);
+  }
+
+  async decideSubmissionApproval(
+    approvalId: string,
+    payload: { decision: 'approved' | 'rejected' | 'revoked'; notes?: string }
+  ): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-submission/approvals/${encodeURIComponent(approvalId)}/decide`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  async executeSubmission(
+    intentId: string,
+    payload?: {
+      grant_refs?: string[];
+      preferred_method?: string;
+      override_html_fixture?: string;
+      target_submit_selector?: string;
+    }
+  ): Promise<SubmissionAttemptItem> {
+    return this.request<SubmissionAttemptItem>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/execute`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload || {}),
+      }
+    );
+  }
+
+  async pauseSubmission(intentId: string): Promise<SubmissionIntentItem> {
+    return this.request<SubmissionIntentItem>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/pause`,
+      { method: 'POST' }
+    );
+  }
+
+  async cancelSubmission(intentId: string): Promise<SubmissionIntentItem> {
+    return this.request<SubmissionIntentItem>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/cancel`,
+      { method: 'POST' }
+    );
+  }
+
+  async listSubmissionAttempts(intentId?: string): Promise<SubmissionAttemptItem[]> {
+    const q = intentId ? `?submission_intent_id=${encodeURIComponent(intentId)}` : '';
+    return this.request<SubmissionAttemptItem[]>(`/api/v1/application-submission/attempts${q}`);
+  }
+
+  async getSubmissionAttemptDetail(attemptId: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/application-submission/attempts/${encodeURIComponent(attemptId)}`
+    );
+  }
+
+  async listSubmissionReceipts(): Promise<SubmissionReceiptItem[]> {
+    return this.request<SubmissionReceiptItem[]>('/api/v1/application-submission/receipts');
+  }
+
+  async getSubmissionReceipt(intentId: string): Promise<SubmissionReceiptItem> {
+    return this.request<SubmissionReceiptItem>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/receipt`
+    );
+  }
+
+  async listReconciliationCases(onlyUnresolved?: boolean): Promise<ReconciliationCaseItem[]> {
+    const q = onlyUnresolved ? '?only_unresolved=true' : '';
+    return this.request<ReconciliationCaseItem[]>(
+      `/api/v1/application-submission/reconciliation-cases${q}`
+    );
+  }
+
+  async runReconciliationCheck(
+    caseId: string,
+    payload: {
+      portal_dashboard_html?: string;
+      manual_outcome?: string;
+      manual_confirmation_id?: string;
+      notes?: string;
+    }
+  ): Promise<ReconciliationCaseItem> {
+    return this.request<ReconciliationCaseItem>(
+      `/api/v1/application-submission/reconciliation-cases/${encodeURIComponent(caseId)}/check`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  async recordManualSubmission(
+    intentId: string,
+    payload: { confirmation_text: string; confirmation_id?: string; observed_url?: string }
+  ): Promise<SubmissionAttemptItem> {
+    return this.request<SubmissionAttemptItem>(
+      `/api/v1/application-submission/intents/${encodeURIComponent(intentId)}/manual-record`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  async listDuplicateChecks(): Promise<DuplicateCheckItem[]> {
+    return this.request<DuplicateCheckItem[]>('/api/v1/application-submission/duplicates');
+  }
+
+  async getSubmissionBudgets(): Promise<SubmissionBudgetSnapshotData> {
+    return this.request<SubmissionBudgetSnapshotData>('/api/v1/application-submission/budgets');
+  }
+
+  async getSubmissionSettings(): Promise<SubmissionSettingsData> {
+    return this.request<SubmissionSettingsData>('/api/v1/application-submission/settings');
+  }
+
+  async updateSubmissionSettings(settings: SubmissionSettingsData): Promise<SubmissionSettingsData> {
+    return this.request<SubmissionSettingsData>('/api/v1/application-submission/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    });
+  }
+
+  async getSubmissionDiagnostics(): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>('/api/v1/application-submission/diagnostics');
   }
 }
 

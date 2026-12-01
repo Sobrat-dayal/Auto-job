@@ -58,6 +58,9 @@ const FormIntelligenceWorkspace = React.lazy(
 const ApplicationCompletionWorkspace = React.lazy(
   () => import('@/features/recruitment/application-completion/ApplicationCompletionWorkspace').then((m) => ({ default: m.ApplicationCompletionWorkspace }))
 );
+const ApplicationSubmissionWorkspace = React.lazy(
+  () => import('@/features/recruitment/application-submission/ApplicationSubmissionWorkspace').then((m) => ({ default: m.ApplicationSubmissionWorkspace }))
+);
 const ComputerWorkspace = React.lazy(() => import('@/features/computer/ComputerWorkspace'));
 const CommunicationsWorkspace = React.lazy(
   () => import('@/features/communications/CommunicationsWorkspace')
@@ -150,6 +153,9 @@ export const AppContent: React.FC = () => {
 
               <Route path="/recruitment/application-completion" element={<ApplicationCompletionWorkspace />} />
               <Route path="/recruitment/application-completion/*" element={<ApplicationCompletionWorkspace />} />
+
+              <Route path="/recruitment/application-submission" element={<ApplicationSubmissionWorkspace />} />
+              <Route path="/recruitment/application-submission/*" element={<ApplicationSubmissionWorkspace />} />
 
               <Route path="/recruitment" element={<RecruitmentWorkspace />} />
               <Route path="/recruitment/*" element={<RecruitmentWorkspace />} />

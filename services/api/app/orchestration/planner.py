@@ -150,6 +150,75 @@ class PlanningAgent:
         """High-fidelity deterministic decomposition tailored to multi-agent specialist workflows."""
         goal_lower = goal.lower()
 
+        # 000. Stage 34 Authorized Controlled Job Application Submission Workflow
+        if (
+            "submit application" in goal_lower
+            or "submit job application" in goal_lower
+            or "execute authorized submission" in goal_lower
+            or ("submission" in goal_lower and "preflight" in goal_lower and "receipt" in goal_lower)
+        ):
+            return [
+                WorkflowStepDefinition(
+                    step_id="step_create_submission_intent",
+                    title="Create Version-Bound Submission Intent",
+                    description="Bind Stage 31 dossier, Stage 33 completion session, and approved portal origin.",
+                    capability_id="application.submission.create_intent",
+                    dependencies=[],
+                    input_bindings={
+                        "application_intent_id": "{{input.application_intent_id}}",
+                        "completion_session_id": "{{input.completion_session_id}}",
+                        "authorization_mode": "{{input.authorization_mode}}",
+                        "target_url": "{{input.target_url}}",
+                        "is_fixture_mode": "{{input.is_fixture_mode}}",
+                        "html_fixture_content": "{{input.html_fixture_content}}",
+                    },
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_final_preflight",
+                    title="Execute 24-Check Final Preflight & Duplicate Gate",
+                    description="Validate job availability, form drift, files, approvals, policy, duplicate history, and Stage 14 authority.",
+                    capability_id="application.submission.run_final_preflight",
+                    dependencies=["step_create_submission_intent"],
+                    input_bindings={
+                        "submission_intent_id": "{{step_create_submission_intent.id}}",
+                        "grant_refs": "{{input.grant_refs}}",
+                        "override_applicant_profile": "{{input.override_applicant_profile}}",
+                        "revalidate_live_dom": "{{input.revalidate_live_dom}}",
+                        "check_job_status": "{{input.check_job_status}}",
+                    },
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_execute_submission",
+                    title="Execute Controlled Single-Dispatch Submission",
+                    description="Acquire atomic duplicate lock and budget slot, recheck auth, and dispatch final submission.",
+                    capability_id="application.submission.execute_authorized",
+                    dependencies=["step_final_preflight"],
+                    input_bindings={
+                        "submission_intent_id": "{{step_create_submission_intent.id}}",
+                        "grant_refs": "{{input.grant_refs}}",
+                        "preferred_method": "{{input.preferred_method}}",
+                        "provider_api_endpoint": "{{input.provider_api_endpoint}}",
+                        "target_submit_selector": "{{input.target_submit_selector}}",
+                        "override_html_fixture": "{{input.override_html_fixture}}",
+                        "override_applicant_profile": "{{input.override_applicant_profile}}",
+                    },
+                    verification_policy=VerificationPolicy.SCHEMA_VALIDATION,
+                ),
+                WorkflowStepDefinition(
+                    step_id="step_verify_receipt",
+                    title="Capture Receipt & Stage 35 Handoff Contract",
+                    description="Retrieve verified confirmation receipt and Stage 35 tracking contract.",
+                    capability_id="application.submission.generate_receipt",
+                    dependencies=["step_execute_submission"],
+                    input_bindings={
+                        "submission_intent_id": "{{step_create_submission_intent.id}}",
+                    },
+                    verification_policy=VerificationPolicy.DETERMINISTIC_ASSERTION,
+                ),
+            ]
+
         # 00. Stage 33 Authorized Application Form Completion & Pre-Submission Verification Workflow
         if (
             "complete application form" in goal_lower

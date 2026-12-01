@@ -4384,6 +4384,505 @@ class ApplicationCompletionSettingsModel(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
 
 
+# =============================================================================
+# Stage 34: Authorized Autonomous Job Application Submission Engine (24 Tables)
+# =============================================================================
+
+
+class ApplicationSubmissionIntentModel(Base):
+    __tablename__ = "application_submission_intents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    application_intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    completion_session_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    owner_id: Mapped[str] = mapped_column(String(64), default="default_user", nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    recruitment_cycle_ref: Mapped[str] = mapped_column(String(128), default="cycle_default", nullable=False)
+    employer_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    employer_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    job_title: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    portal_id: Mapped[str] = mapped_column(String(64), default="portal_generic_html", nullable=False)
+    portal_origin: Mapped[str] = mapped_column(String(256), nullable=False)
+    approved_destination_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    dossier_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    dossier_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    form_snapshot_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    form_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(64), default="v1", nullable=False)
+    career_strategy_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    duplicate_protection_key: Mapped[str] = mapped_column(String(192), nullable=False, index=True)
+    authorization_mode: Mapped[str] = mapped_column(String(48), default="manual_approval", nullable=False)
+    authorization_state: Mapped[str] = mapped_column(String(48), default="unverified", nullable=False)
+    submission_state: Mapped[str] = mapped_column(String(48), default="created", nullable=False, index=True)
+    active_attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    active_preflight_report_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    active_reservation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confirmed_submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    versions: Mapped[list["ApplicationSubmissionIntentVersionModel"]] = relationship(
+        back_populates="intent", cascade="all, delete-orphan"
+    )
+    attempts: Mapped[list["ApplicationSubmissionAttemptModel"]] = relationship(
+        back_populates="intent", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationSubmissionIntentVersionModel(Base):
+    __tablename__ = "application_submission_intent_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    from_state: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    to_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    intent: Mapped["ApplicationSubmissionIntentModel"] = relationship(back_populates="versions")
+
+
+class ApplicationSubmissionPreflightReportModel(Base):
+    __tablename__ = "application_submission_preflight_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    outcome: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    version_bindings_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    blockers_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    warnings_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    passed_checks_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    failed_checks_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_invalidated: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    invalidation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    checks: Mapped[list["ApplicationSubmissionPreflightCheckModel"]] = relationship(
+        back_populates="report", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationSubmissionPreflightCheckModel(Base):
+    __tablename__ = "application_submission_preflight_checks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    report_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_preflight_reports.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    check_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    check_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), default="blocking", nullable=False)
+    outcome_code: Mapped[str] = mapped_column(String(48), default="passed", nullable=False)
+    evidence_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence_refs_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+
+    report: Mapped["ApplicationSubmissionPreflightReportModel"] = relationship(back_populates="checks")
+
+
+class ApplicationSubmissionAuthorizationLinkModel(Base):
+    __tablename__ = "application_submission_authorization_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    employer_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    portal_origin: Mapped[str] = mapped_column(String(256), nullable=False)
+    dossier_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    authorization_mode: Mapped[str] = mapped_column(String(48), nullable=False)
+    submission_action: Mapped[str] = mapped_column(String(64), default="application.submission.execute_authorized", nullable=False)
+    grant_ref: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    sensitive_statement_hashes_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    scope_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    decision: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionReservationModel(Base):
+    __tablename__ = "application_submission_reservations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    recruitment_cycle_ref: Mapped[str] = mapped_column(String(128), nullable=False)
+    duplicate_protection_key: Mapped[str] = mapped_column(String(192), nullable=False, unique=True, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    worker_id: Mapped[str] = mapped_column(String(64), default="application_agent", nullable=False)
+    lease_token: Mapped[str] = mapped_column(String(64), nullable=False)
+    authorization_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="active", nullable=False, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    released_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class ApplicationSubmissionAttemptModel(Base):
+    __tablename__ = "application_submission_attempts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_intents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    attempt_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    retry_parent_attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    employer_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    portal_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    destination_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    browser_session_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    form_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    payload_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)
+    grant_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    worker_lease_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    execution_method: Mapped[str] = mapped_column(String(48), default="browser_ui", nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    provider_supports_idempotency: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    current_state: Mapped[str] = mapped_column(String(48), default="reserved", nullable=False, index=True)
+    dispatch_state: Mapped[str] = mapped_column(String(48), default="not_dispatched", nullable=False)
+    outcome_classification: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    outcome_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confirmation_id_observed: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    is_historical_immutable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    dispatched_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    intent: Mapped["ApplicationSubmissionIntentModel"] = relationship(back_populates="attempts")
+    events: Mapped[list["ApplicationSubmissionAttemptEventModel"]] = relationship(
+        back_populates="attempt", cascade="all, delete-orphan"
+    )
+    observations: Mapped[list["ApplicationSubmissionResponseObservationModel"]] = relationship(
+        back_populates="attempt", cascade="all, delete-orphan"
+    )
+    evidences: Mapped[list["ApplicationSubmissionConfirmationEvidenceModel"]] = relationship(
+        back_populates="attempt", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationSubmissionAttemptEventModel(Base):
+    __tablename__ = "application_submission_attempt_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    attempt_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_attempts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    stage_label: Mapped[str] = mapped_column(String(64), nullable=False)
+    details: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    attempt: Mapped["ApplicationSubmissionAttemptModel"] = relationship(back_populates="events")
+
+
+class ApplicationSubmissionSideEffectModel(Base):
+    __tablename__ = "application_submission_side_effects"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    attempt_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    action_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    classification: Mapped[str] = mapped_column(String(64), default="external_submission", nullable=False)
+    target_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    target_control_locator: Mapped[str] = mapped_column(String(256), nullable=False)
+    authorization_ref: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(48), default="attempted", nullable=False)
+    verification_evidence: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    finalized_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class ApplicationSubmissionResponseObservationModel(Base):
+    __tablename__ = "application_submission_response_observations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    attempt_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_attempts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    observed_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    redirect_chain_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    page_title: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    confirmation_signal_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    validation_error_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    auth_challenge_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    access_rejected_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    unconfirmed_redirect_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    rate_limit_detected: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    redacted_text_preview: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    observed_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    attempt: Mapped["ApplicationSubmissionAttemptModel"] = relationship(back_populates="observations")
+
+
+class ApplicationSubmissionConfirmationEvidenceModel(Base):
+    __tablename__ = "application_submission_confirmation_evidence"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    attempt_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_attempts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    employer_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    portal_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    observed_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    evidence_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    authoritative_message: Mapped[str] = mapped_column(Text, nullable=False)
+    extracted_identifier: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    identifier_absent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    screenshot_path: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    evidence_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    verification_state: Mapped[str] = mapped_column(String(48), default="externally_verified", nullable=False)
+    observed_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    attempt: Mapped["ApplicationSubmissionAttemptModel"] = relationship(back_populates="evidences")
+
+
+class ApplicationSubmissionConfirmationIdentifierModel(Base):
+    __tablename__ = "application_submission_confirmation_identifiers"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    evidence_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_confirmation_evidence.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    attempt_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    identifier_value: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    identifier_kind: Mapped[str] = mapped_column(String(64), default="application_confirmation_id", nullable=False)
+    source_label: Mapped[str] = mapped_column(String(128), nullable=False)
+    verified_not_job_posting_id: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    extracted_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionReceiptModel(Base):
+    __tablename__ = "application_submission_receipts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, unique=True, index=True)
+    application_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    attempt_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    canonical_job_version: Mapped[str] = mapped_column(String(32), default="v1", nullable=False)
+    employer_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    portal_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    confirmation_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    evidence_ref: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    document_versions_json: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    verification_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    is_user_reported: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    report_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    stage35_handoff_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionDuplicateCheckModel(Base):
+    __tablename__ = "application_submission_duplicate_checks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    duplicate_protection_key: Mapped[str] = mapped_column(String(192), nullable=False)
+    history_classification: Mapped[str] = mapped_column(String(64), nullable=False)
+    has_duplicate_blocker: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    related_job_ids_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    related_attempt_ids_json: Mapped[list[str]] = mapped_column(JSON, default=list)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    checked_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionDuplicateRelationshipModel(Base):
+    __tablename__ = "application_submission_duplicate_relationships"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    duplicate_check_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_duplicate_checks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    source_canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    related_canonical_job_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    relationship_kind: Mapped[str] = mapped_column(String(64), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, default=0.5, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionBudgetReservationModel(Base):
+    __tablename__ = "application_submission_budget_reservations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    applicant_profile_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    career_strategy_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    employer_key: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    platform_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    policy_reservation_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="reserved", nullable=False, index=True)
+    cooldown_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    reserved_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class ApplicationSubmissionReconciliationCaseModel(Base):
+    __tablename__ = "application_submission_reconciliation_cases"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    attempt_id: Mapped[str] = mapped_column(String(36), nullable=False, unique=True, index=True)
+    uncertainty_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    last_known_action: Mapped[str] = mapped_column(String(128), nullable=False)
+    result_state: Mapped[str] = mapped_column(String(64), default="still_unknown", nullable=False, index=True)
+    next_permitted_action: Mapped[str] = mapped_column(String(64), default="run_authorized_reconciliation", nullable=False)
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    resolved_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+    checks: Mapped[list["ApplicationSubmissionReconciliationCheckModel"]] = relationship(
+        back_populates="case", cascade="all, delete-orphan"
+    )
+
+
+class ApplicationSubmissionReconciliationCheckModel(Base):
+    __tablename__ = "application_submission_reconciliation_checks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    reconciliation_case_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application_submission_reconciliation_cases.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    check_kind: Mapped[str] = mapped_column(String(64), nullable=False)
+    observed_status: Mapped[str] = mapped_column(String(64), nullable=False)
+    evidence_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    checked_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+    case: Mapped["ApplicationSubmissionReconciliationCaseModel"] = relationship(back_populates="checks")
+
+
+class ApplicationSubmissionRecoveryCheckpointModel(Base):
+    __tablename__ = "application_submission_recovery_checkpoints"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    milestone_name: Mapped[str] = mapped_column(String(64), nullable=False)
+    sequence_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    submission_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    dispatch_state: Mapped[str] = mapped_column(String(48), nullable=False)
+    state_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionWorkerLeaseModel(Base):
+    __tablename__ = "application_submission_worker_leases"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, unique=True, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    owner_agent_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    acquired_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class ApplicationSubmissionReviewRequestModel(Base):
+    __tablename__ = "application_submission_review_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    review_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(256), nullable=False)
+    details: Mapped[str] = mapped_column(Text, nullable=False)
+    scope_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    priority: Mapped[str] = mapped_column(String(16), default="high", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False, index=True)
+    reviewer_actor: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    decision_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionErrorModel(Base):
+    __tablename__ = "application_submission_errors"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    error_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(48), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    is_recoverable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionAuditEventModel(Base):
+    __tablename__ = "application_submission_audit_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    submission_intent_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    attempt_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(64), default="system", nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), default="info", nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    details_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)
+
+
+class ApplicationSubmissionSettingsModel(Base):
+    __tablename__ = "application_submission_settings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default="default")
+    default_autonomy_mode: Mapped[str] = mapped_column(String(48), default="manual_approval", nullable=False)
+    max_daily_submissions: Mapped[int] = mapped_column(Integer, default=20, nullable=False)
+    max_weekly_submissions: Mapped[int] = mapped_column(Integer, default=80, nullable=False)
+    max_per_employer_period: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    max_per_platform_period: Mapped[int] = mapped_column(Integer, default=15, nullable=False)
+    max_concurrent_submissions: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    preflight_ttl_seconds: Mapped[int] = mapped_column(Integer, default=600, nullable=False)
+    capture_confirmation_screenshot: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    block_possible_duplicates: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    allow_official_provider_api: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    require_explicit_legal_attestation_scope: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
+
+
 
 
 

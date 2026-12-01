@@ -264,6 +264,13 @@ AUTONOM is an enterprise-grade, multi-agent Windows 11 desktop application desig
 - [Application Completion Document Uploads & Security](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_COMPLETION_SECURITY.md)
 - [Pre-Submission Verification & Stage 34 Handoff](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_PRE_SUBMISSION_VERIFICATION.md)
 - [Application Completion UI & Testing](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_COMPLETION_TESTING.md)
+- [Controlled Application Submission Architecture (Stage 34)](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_ARCHITECTURE.md)
+- [Final 24-Check Submission Preflight](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_FINAL_PREFLIGHT.md)
+- [Submission Authorization & Legal Scope Enforcement](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_AUTHORIZATION.md)
+- [Submission Modes, Budgets & Duplicate Protection](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_DUPLICATES.md)
+- [Controlled Submission Execution & Confirmation](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_EXECUTION.md)
+- [Submission Reconciliation, Recovery & Stage 35 Handoff](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_RECONCILIATION.md)
+- [Application Submission UI & Testing](file:///e:/proooo/AUTO%20JOB/docs/APPLICATION_SUBMISSION_TESTING.md)
 - [Stage Progress Log](file:///e:/proooo/AUTO%20JOB/docs/STAGE_LOG.md)
 
 ## Development Setup

@@ -2552,3 +2552,40 @@ Stage 25 establishes AUTONOM's authoritative **Career Preferences, Job Eligibili
 - **Stage 34 is NOT started.**
 - **HALT. Do NOT start Stage 34 until explicitly instructed by the user.**
 
+---
+
+## Stage 34: Authorized Autonomous Job Application Submission, Final Preflight Validation, Submission Policy Enforcement, Employer Portal Execution, Confirmation Evidence Capture, Duplicate Submission Prevention, Uncertain Outcome Reconciliation, Multi-Agent Coordination, and Safe Recovery
+
+- **Status**: Completed & Verified
+- **Scope & Implementation**:
+  1. **Phase 7 Submission Engine**: Fourth stage of Phase 7 (Autonomous Job Application Execution), converting verified Stage 31–33 readiness packages into strictly authorized, single-dispatch job application submissions with durable write-ahead ledgers, duplicate protection, authoritative evidence capture, `Stage35HandoffContract` receipts, and non-destructive outcome reconciliation.
+  2. **Database Schema (24 Normalized SQLite ORM Tables)**:
+     - Added `ApplicationSubmissionIntentModel`, `ApplicationSubmissionIntentVersionModel`, `ApplicationSubmissionPreflightReportModel`, `ApplicationSubmissionPreflightCheckModel`, `ApplicationSubmissionAuthorizationLinkModel`, `ApplicationSubmissionReservationModel` (with unique `duplicate_protection_key`), `ApplicationSubmissionAttemptModel`, `ApplicationSubmissionAttemptEventModel`, `ApplicationSubmissionSideEffectModel`, `ApplicationSubmissionResponseObservationModel`, `ApplicationSubmissionConfirmationEvidenceModel`, `ApplicationSubmissionConfirmationIdentifierModel`, `ApplicationSubmissionReceiptModel`, `ApplicationSubmissionDuplicateCheckModel`, `ApplicationSubmissionDuplicateRelationshipModel`, `ApplicationSubmissionBudgetReservationModel`, `ApplicationSubmissionReconciliationCaseModel`, `ApplicationSubmissionReconciliationCheckModel`, `ApplicationSubmissionRecoveryCheckpointModel`, `ApplicationSubmissionWorkerLeaseModel`, `ApplicationSubmissionReviewRequestModel`, `ApplicationSubmissionErrorModel`, `ApplicationSubmissionAuditEventModel`, and `ApplicationSubmissionSettingsModel` in `services/api/app/db/models.py`, plus 21 `APPLICATION_SUBMISSION_*` events in `app/events/models.py`.
+  3. **Core Submission Package (`services/api/app/recruitment/applications/submission/`)**:
+     - `intents/`: `SubmissionIntentRegistry` managing 19-state lifecycle, version bindings, and deterministic duplicate protection keys.
+     - `preflight/`: `FinalSubmissionPreflightValidator` running 24 mandatory checks with TTL expiration & approval-driven invalidation.
+     - `permissions/`: `SubmissionAuthorizationGate` enforcing Stage 14 Emergency Stop, Stage 25 live employer policies, explicit `MANUAL_APPROVAL` links vs scoped `BOUNDED_AUTONOMOUS` standing grants, non-bypassable legal attestation checks, and cross-profile ownership.
+     - `duplicates/`: `DuplicateProtectionChecker` and `SubmissionReservationManager` enforcing cross-strategy & Stage 27 duplicate cluster checks, SQLite unique reservations, worker concurrency leases, and SHA-256 recovery checkpoints.
+     - `budgets/`: `SubmissionBudgetController` enforcing daily/weekly/employer/platform limits while retaining slots on `OutcomeUnknown` and tracking HTTP 429 cooldown windows.
+     - `execution/`: `ProviderSubmissionAdapter` & `ControlledSubmissionExecutor` performing last-moment auth rechecks, `<form action>` & origin validation, auth/CAPTCHA boundary detection, and single-click / official-API dispatch.
+     - `confirmation/`: `ConfirmationObserver` & `ReceiptBuilder` rejecting false confirmation on generic 200s/redirects, extracting confirmation IDs without confusing job posting IDs, supporting `IdentifierAbsent`, distinguishing `ExternallyVerified` vs `UserReported` receipts, and emitting `Stage35HandoffContract`.
+     - `reconciliation/`: `ReconciliationCoordinator` resolving `OutcomeUnknown` via official status payloads, portal dashboards, or manual verification while blocking blind duplicate retries.
+  4. **Multi-Agent Capabilities & FastAPI Surface**:
+     - Registered 16 `application.submission.*` capabilities in `CapabilityRegistry`, `application_agent` (preserving `AvailabilityState.LIMITED`), `PlanningAgent`, `CAPABILITY_RISK_MAP`, and read-only `pol_system_read_baseline`.
+     - Exposed 26 authenticated operations (23 URL paths) under `/api/v1/application-submission/*` in `application_submission.py`.
+  5. **Desktop UI & Shared Contracts (`apps/desktop`, `@autonom/shared-types`)**:
+     - Added `packages/shared-types/src/application_submission.ts`, 25 typed `apiClient` methods, 7-tab `ApplicationSubmissionWorkspace` (`/recruitment/application-submission`), navigation item (`jobs-application-submission`), Quick Action card, and `AgentsWorkspace` capability metadata.
+
+### 2. Verification & Test Evidence
+- **Stage 34 Backend Pytest Suites (`services/api/tests/`)**:
+  - `test_submission_preflight_and_auth.py` (6), `test_submission_duplicates_and_budgets.py` (3), `test_submission_execution_and_outcomes.py` (4), `test_submission_recovery_and_agents.py` (5), `test_api_application_submission.py` (1): **19 passed in 152.17s** (live localhost HTTP portal Playwright submissions, race locks, HTTP 429/timeout/crash recovery, Supervisor multi-agent workflow, & REST API; Ruff: **All checks passed**).
+- **Cross-Stage Backend Regressions (`pytest`)**:
+  - Stage 02/13/31/33 suites (`test_application_workflow_planning.py`, `test_specialist_agents.py`, `test_migrations.py`, `test_api_application_completion.py`, `test_completion_sensitive_and_guards.py`, `test_completion_reliability_and_agents.py`): **17 passed in 77.17s**.
+- **Desktop Frontend & Rust Native Shell**:
+  - `tsc --noEmit`: **0 errors**; `vitest run --run`: **51 test files passed | 219 tests passed** (`ApplicationSubmissionWorkspace.test.tsx`: 2 passed); `vite build`: **built in 12.37s**; `cargo check` & `cargo test`: **6 passed; 0 failed**.
+
+### 3. Stage 34 Sign-off & Scope Boundary
+- **Stage 34 is 100% complete, fully tested, and verified.**
+- **Scope boundary strictly enforced: Stage 35 post-submission application tracking & email inbox synchronization are NOT implemented in Stage 34.**
+
+

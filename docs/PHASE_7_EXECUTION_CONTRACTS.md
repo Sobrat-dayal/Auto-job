@@ -18,12 +18,13 @@ Stage 33 consumes Stage 31 dossiers/intents and Stage 32 form snapshots/mappings
 - Explicitly scoped `ApplicationCompletionSensitiveApprovalModel` records for work authorization, demographics, and legal attestations.
 - A 20-check `PreSubmissionReportSchema` and `Stage34HandoffContract` enforcing `submitted_in_stage33 = False`, `submission_confirmed = False`, `submission_boundary_locked = True`, and `requires_live_revalidation_in_stage34 = True`.
 
-### Stage 34: Authorized Application Submission
-Stage 31 supplies:
-- `ApplicationWorkflowPlanModel` with immutable dependency graph.
-- Scope-bounded approval references.
-- Precondition validation gates preventing duplicate submissions.
-- Stage 34 is the ONLY stage authorized to flip `submission_confirmed` to `True`.
+### Stage 34: Authorized Application Submission *(Completed & Verified)*
+Stage 34 consumes Stage 31–33 verified readiness packages and executes irreversible submissions strictly when:
+- All 24 Final Preflight checks pass (`FinalSubmissionPreflightValidator`) with active version bindings & non-expired TTL.
+- Scoped Stage 14 standing grants (`BOUNDED_AUTONOMOUS`) or explicit per-application approval links (`MANUAL_APPROVAL`) and scoped legal attestation approvals pass.
+- SQLite unique `duplicate_protection_key` reservation (`ApplicationSubmissionReservationModel`), exclusive worker lease (`ApplicationSubmissionWorkerLeaseModel`), and budget slot (`ApplicationSubmissionBudgetReservationModel`) are acquired atomically.
+- Write-ahead attempt/side-effect ledgers record `dispatch_state` before a single-dispatch action.
+- Authoritative confirmation evidence produces `ApplicationSubmissionReceiptModel` and `Stage35HandoffContract` (`contract_version = "34.1.0"`), while uncertain outcomes lock retries and route to `ReconciliationCoordinator`.
 
 ### Stage 35: Application Tracking & Status Intelligence
 Stage 31 supplies:
